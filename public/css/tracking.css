@@ -1,0 +1,1014 @@
+/* ==========================================================================
+   SHOPEE-STYLE ORDER TRACKING CSS — SEMBAKOKU
+   ========================================================================== */
+
+:root {
+  --shopee-primary: #16a34a;       /* SembakoKu Emerald Green */
+  --shopee-dark: #15803d;
+  --shopee-light: #ecfdf5;
+  --shopee-orange: #f97316;
+  --shopee-orange-light: #fff7ed;
+  --shopee-border: #e2e8f0;
+  --shopee-gray: #64748b;
+  --shopee-text: #1e293b;
+  --shopee-muted: #94a3b8;
+  --shopee-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.07), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+}
+
+/* 1. SEARCH RESI BAR (Ala SPX Express / Shopee Cek Resi) */
+.resi-search-section {
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 50%, #22c55e 100%);
+  border-radius: 16px;
+  padding: 30px 24px;
+  color: #fff;
+  margin-bottom: 24px;
+  box-shadow: 0 10px 25px -5px rgba(22, 163, 74, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.resi-search-section::after {
+  content: '';
+  position: absolute;
+  right: -20px;
+  bottom: -30px;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.resi-search-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.resi-search-subtitle {
+  font-size: 0.9rem;
+  opacity: 0.92;
+  margin-bottom: 20px;
+}
+
+.resi-search-form {
+  display: flex;
+  gap: 10px;
+  max-width: 640px;
+  position: relative;
+  z-index: 2;
+}
+
+.resi-search-input-wrap {
+  flex: 1;
+  position: relative;
+}
+
+.resi-search-input-wrap svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--shopee-gray);
+}
+
+.resi-search-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px 0 44px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: #fff;
+  color: var(--shopee-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  outline: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.resi-search-input:focus {
+  border-color: #fef08a;
+  box-shadow: 0 0 0 3px rgba(254, 240, 138, 0.4);
+}
+
+.btn-resi-search {
+  height: 48px;
+  padding: 0 22px;
+  background: #0f172a;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-resi-search:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* Quick Tracking Suggestions */
+.resi-quick-suggestions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.quick-resi-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.quick-resi-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* 2. SHOPEE STATUS BANNER & HEADER CARD */
+.tracking-header-card {
+  background: #fff;
+  border: 1px solid var(--shopee-border);
+  border-radius: 16px;
+  box-shadow: var(--shopee-shadow);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.tracking-status-banner {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #fff;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.tracking-status-banner.status-bg-menunggu {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+}
+
+.tracking-status-banner.status-bg-diproses {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
+
+.tracking-status-banner.status-bg-dikirim {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.tracking-status-banner.status-bg-selesai {
+  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+}
+
+.tracking-status-banner.status-bg-dibatalkan {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+}
+
+.tracking-status-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tracking-status-icon-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.tracking-status-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  margin-bottom: 3px;
+}
+
+.tracking-status-eta {
+  font-size: 0.85rem;
+  opacity: 0.95;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tracking-courier-tag {
+  background: rgba(255, 255, 255, 0.25);
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+/* Tracking Details Meta Bar */
+.tracking-meta-bar {
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--shopee-border);
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.tracking-resi-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tracking-resi-label {
+  font-size: 0.82rem;
+  color: var(--shopee-gray);
+}
+
+.tracking-resi-code {
+  font-family: 'Plus Jakarta Sans', monospace, sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--shopee-text);
+  letter-spacing: 0.5px;
+}
+
+.btn-copy-resi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--shopee-primary);
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-copy-resi:hover {
+  background: #bbf7d0;
+  color: var(--shopee-dark);
+}
+
+/* 3. SHOPEE 5-STEP HORIZONTAL STEPPER */
+.shopee-stepper-card {
+  background: #fff;
+  border: 1px solid var(--shopee-border);
+  border-radius: 16px;
+  padding: 24px 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shopee-shadow);
+}
+
+.shopee-stepper {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+  width: 100%;
+}
+
+.shopee-step-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.shopee-step-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 100%;
+  height: 3px;
+  background: #e2e8f0;
+  z-index: -1;
+  transition: background 0.3s;
+}
+
+.shopee-step-item.step-passed:not(:last-child)::after {
+  background: var(--shopee-primary);
+}
+
+.shopee-step-item.step-active:not(:last-child)::after {
+  background: linear-gradient(90deg, var(--shopee-primary) 0%, #cbd5e1 100%);
+}
+
+.shopee-step-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 2px solid #cbd5e1;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  transition: all 0.3s ease;
+}
+
+.shopee-step-item.step-passed .shopee-step-circle {
+  background: #dcfce7;
+  border-color: var(--shopee-primary);
+  color: var(--shopee-primary);
+}
+
+.shopee-step-item.step-active .shopee-step-circle {
+  background: var(--shopee-primary);
+  border-color: var(--shopee-primary);
+  color: #fff;
+  box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.2);
+  transform: scale(1.1);
+  animation: pulse-step 2s infinite;
+}
+
+@keyframes pulse-step {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4); }
+  70% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+}
+
+.shopee-step-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--shopee-gray);
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+.shopee-step-item.step-active .shopee-step-title {
+  color: var(--shopee-primary);
+  font-weight: 800;
+}
+
+.shopee-step-item.step-passed .shopee-step-title {
+  color: var(--shopee-text);
+  font-weight: 700;
+}
+
+.shopee-step-date {
+  font-size: 0.72rem;
+  color: var(--shopee-muted);
+}
+
+/* 4. LIVE ROUTE TRACKING MAP (Ala Shopee Express Live Map) */
+.tracking-map-card {
+  background: #fff;
+  border: 1px solid var(--shopee-border);
+  border-radius: 16px;
+  box-shadow: var(--shopee-shadow);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.tracking-map-header {
+  padding: 14px 20px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--shopee-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tracking-map-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--shopee-text);
+}
+
+.live-pulse-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #15803d;
+  background: #dcfce7;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid #bbf7d0;
+}
+
+.live-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
+  animation: radar-pulse 1.6s infinite;
+}
+
+@keyframes radar-pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(22, 163, 74, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+}
+
+.tracking-map-container {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  background: #e8f4f8;
+  overflow: hidden;
+}
+
+/* Stylized Vector Map Background */
+.map-bg-grid {
+  position: absolute;
+  inset: 0;
+  background-color: #f1f5f9;
+  background-image: 
+    radial-gradient(#cbd5e1 1px, transparent 1px),
+    linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+    linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+  background-size: 20px 20px, 80px 80px, 80px 80px;
+  opacity: 0.75;
+}
+
+/* Green park zones & river in vector map */
+.map-park {
+  position: absolute;
+  background: #dcfce7;
+  border-radius: 12px;
+  border: 1px solid #bbf7d0;
+}
+
+.map-river {
+  position: absolute;
+  background: #bae6fd;
+  opacity: 0.6;
+}
+
+/* Animated SVG Route */
+.map-svg-routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.route-road-bg {
+  stroke: #ffffff;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-road-border {
+  stroke: #cbd5e1;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-road-line {
+  stroke: #16a34a;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 8 8;
+  animation: dash-move 1.5s linear infinite;
+}
+
+@keyframes dash-move {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+/* Map Markers */
+.map-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 5;
+  transition: all 0.3s;
+}
+
+.map-marker-pin {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+  border: 2.5px solid #fff;
+}
+
+.marker-hub .map-marker-pin {
+  background: #0284c7;
+  color: #fff;
+}
+
+.marker-courier .map-marker-pin {
+  background: #16a34a;
+  color: #fff;
+  animation: courier-float 2s ease-in-out infinite alternate;
+}
+
+@keyframes courier-float {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-6px); }
+}
+
+.marker-destination .map-marker-pin {
+  background: #ea580c;
+  color: #fff;
+}
+
+.map-marker-label {
+  margin-top: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+/* Floating Status Box on Map */
+.map-floating-status {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--shopee-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+  z-index: 10;
+  gap: 12px;
+}
+
+.floating-courier-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.floating-courier-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  border: 2px solid #bbf7d0;
+  color: #15803d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.floating-courier-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--shopee-text);
+  margin-bottom: 1px;
+}
+
+.floating-courier-desc {
+  font-size: 0.74rem;
+  color: var(--shopee-gray);
+}
+
+/* 5. COURIER CARD & CONTACT ACTION */
+.tracking-courier-card {
+  background: #fff;
+  border: 1px solid var(--shopee-border);
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shopee-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.courier-info-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.courier-avatar-large {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  border: 2px solid #86efac;
+  color: #166534;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.courier-name-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--shopee-text);
+  margin-bottom: 3px;
+}
+
+.courier-vehicle-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  color: var(--shopee-gray);
+}
+
+.btn-contact-courier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #25d366;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 3px 8px rgba(37, 211, 102, 0.25);
+}
+
+.btn-contact-courier:hover {
+  background: #20ba5a;
+  transform: translateY(-1px);
+}
+
+/* 6. SHOPEE VERTICAL TIMELINE / CHECKPOINTS */
+.tracking-timeline-card {
+  background: #fff;
+  border: 1px solid var(--shopee-border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shopee-shadow);
+}
+
+.timeline-card-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--shopee-text);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--shopee-border);
+}
+
+.tracking-timeline-list {
+  position: relative;
+  padding-left: 20px;
+}
+
+.tracking-timeline-list::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  bottom: 15px;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 24px;
+}
+
+.timeline-item:last-child {
+  margin-bottom: 0;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: -20px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  transition: all 0.2s;
+}
+
+.timeline-item.active .timeline-dot {
+  background: var(--shopee-primary);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+  animation: pulse-dot 1.8s infinite;
+}
+
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(22, 163, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+}
+
+.timeline-content {
+  padding-left: 10px;
+}
+
+.timeline-time {
+  font-size: 0.78rem;
+  color: var(--shopee-gray);
+  margin-bottom: 3px;
+}
+
+.timeline-item.active .timeline-time {
+  color: var(--shopee-primary);
+  font-weight: 700;
+}
+
+.timeline-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--shopee-text);
+  margin-bottom: 3px;
+}
+
+.timeline-item.active .timeline-title {
+  color: var(--shopee-primary);
+  font-size: 0.96rem;
+}
+
+.timeline-desc {
+  font-size: 0.84rem;
+  color: var(--shopee-gray);
+  line-height: 1.45;
+}
+
+/* 7. PROOF OF DELIVERY (POD) CARD */
+.pod-box {
+  margin-top: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.pod-image-wrap {
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e2e8f0;
+  position: relative;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  cursor: pointer;
+}
+
+.pod-image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+
+.pod-image-wrap:hover img {
+  transform: scale(1.05);
+}
+
+.pod-watermark {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  right: 3px;
+  background: rgba(0,0,0,0.65);
+  color: #fff;
+  font-size: 0.58rem;
+  font-family: monospace;
+  padding: 1px 3px;
+  border-radius: 3px;
+  text-align: center;
+}
+
+.pod-info-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--shopee-text);
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pod-info-desc {
+  font-size: 0.78rem;
+  color: var(--shopee-gray);
+  line-height: 1.35;
+}
+
+/* 8. ORDER ITEMS & ACTIONS CARD */
+.tracking-order-card {
+  background: #fff;
+  border: 1px solid var(--shopee-border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shopee-shadow);
+}
+
+.tracking-items-list {
+  border-top: 1px solid var(--shopee-border);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.tracking-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px dashed #f1f5f9;
+  font-size: 0.88rem;
+}
+
+.tracking-item-name {
+  color: var(--shopee-text);
+  font-weight: 600;
+}
+
+.tracking-item-price {
+  color: var(--shopee-dark);
+  font-weight: 700;
+}
+
+.tracking-actions-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.btn-terima-pesanan {
+  background: var(--shopee-primary);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+}
+
+.btn-terima-pesanan:hover {
+  background: var(--shopee-dark);
+  transform: translateY(-1px);
+}
+
+/* 9. MODAL TRACKING SHOPEE (For Riwayat Pesanan integration) */
+.modal-tracking-box {
+  max-width: 680px !important;
+  width: 95% !important;
+  max-height: 90vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+
+.modal-tracking-header {
+  padding: 18px 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--shopee-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-tracking-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* Badge Lacak di Riwayat Pesanan */
+.btn-lacak-pesanan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ecfdf5;
+  color: var(--shopee-primary);
+  border: 1px solid #bbf7d0;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-lacak-pesanan:hover {
+  background: var(--shopee-primary);
+  color: #fff;
+  border-color: var(--shopee-primary);
+  box-shadow: 0 3px 8px rgba(22, 163, 74, 0.25);
+}
+
+/* RESPONSIVE DESIGN */
+@media (max-width: 640px) {
+  .shopee-stepper {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .shopee-step-item {
+    flex: 1 1 30%;
+    margin-bottom: 8px;
+  }
+  .shopee-step-item:not(:last-child)::after {
+    display: none;
+  }
+  .resi-search-form {
+    flex-direction: column;
+  }
+  .btn-resi-search {
+    width: 100%;
+    justify-content: center;
+  }
+  .tracking-status-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .tracking-map-container {
+    height: 220px;
+  }
+  .tracking-actions-row {
+    justify-content: stretch;
+  }
+  .tracking-actions-row button,
+  .tracking-actions-row a {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+}

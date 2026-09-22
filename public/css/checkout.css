@@ -1,0 +1,267 @@
+/* ---------- 17. CHECKOUT ---------- */
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 30px;
+  align-items: start;
+}
+
+
+.payment-options { display: flex; flex-direction: column; gap: 12px; }
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.payment-option:hover { border-color: var(--green); }
+.payment-option.selected { border-color: var(--primary-green); background: var(--soft-green); }
+.payment-option input { accent-color: var(--primary-green); width: 18px; height: 18px; }
+.payment-option-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: var(--light-green); color: var(--primary-green);
+  display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+}
+.payment-option .name { font-weight: 700; font-size: 0.92rem; }
+.payment-option .desc { font-size: 0.78rem; color: var(--text-gray); }
+
+
+.summary-box {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  position: sticky;
+  top: 100px;
+}
+.summary-box h3 { font-size: 1.05rem; font-weight: 700; color: var(--dark-green); margin-bottom: 18px; }
+.summary-row { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--text-gray); padding: 8px 0; }
+.summary-row strong { color: var(--text-dark); }
+.summary-total {
+  display: flex; justify-content: space-between;
+  font-size: 1.1rem; font-weight: 800; color: var(--dark-green);
+  border-top: 1px dashed var(--border);
+  margin-top: 10px; padding-top: 14px;
+}
+
+/* ---------- SHOPEE PAYMENT SYSTEM STYLES ---------- */
+.shopee-mini-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  background: #ffedd5;
+  color: #ea580c;
+  border: 1px solid #fed7aa;
+  letter-spacing: 0.2px;
+}
+.shopee-mini-badge--spaylater { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+.shopee-mini-badge--green { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+.shopee-mini-badge--blue { background: #e0f2fe; color: #0284c7; border-color: #bae6fd; }
+.shopee-mini-badge--orange { background: #fff7ed; color: #ea580c; border-color: #ffedd5; }
+
+/* Brand Icon Colors */
+.shopee-brand-icon { background: #fff7ed; color: #ea580c; }
+.spaylater-brand-icon { background: #fef2f2; color: #dc2626; }
+.va-brand-icon { background: #f0fdf4; color: #16a34a; }
+.qris-brand-icon { background: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0; }
+.cod-brand-icon { background: #fffbeb; color: #d97706; }
+.retail-brand-icon { background: #f1f5f9; color: #475569; }
+
+/* Bank Tags */
+.bank-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #0060af;
+  color: #ffffff;
+  min-width: 46px;
+  text-align: center;
+}
+.bank-tag--mandiri { background: #00305f; }
+.bank-tag--bri { background: #00529c; }
+.bank-tag--bni { background: #f15a24; }
+
+/* Payment Option Accordion */
+.payment-option-accordion {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color .15s ease, background .15s ease;
+  overflow: hidden;
+}
+.payment-option-accordion.selected {
+  border-color: var(--primary-green);
+  background: #ffffff;
+}
+.payment-option-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+  background: #fcfdfd;
+}
+.payment-option-accordion.selected .payment-option-header {
+  background: var(--soft-green);
+}
+
+.payment-option-accordion:not(.selected) .payment-sub-options { display: none; }
+
+.payment-sub-options {
+  padding: 8px 16px 14px 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #ffffff;
+  border-top: 1px solid #f1f5f9;
+}
+.sub-option-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sub-option-item:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+.sub-option-item.selected {
+  border-color: var(--primary-green);
+  background: #f0fdf4;
+  color: var(--dark-green);
+}
+.sub-option-item input {
+  accent-color: var(--primary-green);
+}
+
+/* ---------- SHOPEE PEMBAYARAN PAGE ENHANCEMENTS ---------- */
+.shopee-deadline-card {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border: 1px solid #fed7aa;
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.shopee-timer-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ea580c;
+}
+.shopee-timer-digits {
+  background: #ea580c;
+  color: #ffffff;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 1.1rem;
+  letter-spacing: 1px;
+}
+
+.shopee-va-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.shopee-va-number {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 1.5px;
+  font-family: inherit;
+}
+.btn-copy-code {
+  background: #f0fdf4;
+  color: var(--primary-green);
+  border: 1.5px solid var(--primary-green);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+.btn-copy-code:hover {
+  background: var(--primary-green);
+  color: #ffffff;
+}
+
+/* Accordion Instructions */
+.shopee-accordion {
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 20px;
+  background: #ffffff;
+}
+.shopee-accordion-item {
+  border-bottom: 1px solid #f1f5f9;
+}
+.shopee-accordion-item:last-child {
+  border-bottom: none;
+}
+.shopee-accordion-title {
+  padding: 14px 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  background: #ffffff;
+  transition: background 0.15s ease;
+}
+.shopee-accordion-title:hover {
+  background: #f8fafc;
+}
+.shopee-accordion-content {
+  display: none;
+  padding: 0 18px 16px;
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.6;
+}
+.shopee-accordion-content ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.shopee-accordion-content li {
+  margin-bottom: 6px;
+}
+.shopee-accordion-item.active .shopee-accordion-content {
+  display: block;
+}
+.shopee-accordion-item.active .accordion-arrow {
+  transform: rotate(180deg);
+}
+.accordion-arrow {
+  transition: transform 0.2s ease;
+}
