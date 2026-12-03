@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return sum + (parseInt(item.qty, 10) || 1);
       }, 0);
 
+      localStorage.setItem('sembakoku_cart_count', String(totalCount));
+
       var badges = document.querySelectorAll('.icon-badge[data-cart-count]');
       badges.forEach(function (badge) {
         if (totalCount > 0) {
@@ -47,6 +49,34 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Initial cart badge update on page load
   window.updateCartBadge();
+
+  /* ---------- 3B. PROFILE NOTIFICATION UNREAD BADGE ---------- */
+  window.updateNotifBadge = async function () {
+    const badge = document.getElementById('navNotifBadge');
+    const token = localStorage.getItem('sembakoku_token');
+    if (!token) {
+      localStorage.setItem('sembakoku_notif_unread_count', '0');
+      if (badge) badge.style.display = 'none';
+      return;
+    }
+    try {
+      const res = await window.apiFetch('/notifications?limit=1');
+      const unreadCount = parseInt((res.data && res.data.unread_count) || 0, 10) || 0;
+      localStorage.setItem('sembakoku_notif_unread_count', String(unreadCount));
+      if (badge) {
+        if (unreadCount > 0) {
+          badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+    } catch (e) {
+      // Abaikan jika gagal mengambil notifikasi
+    }
+  };
+
+  window.updateNotifBadge();
 
   /* ---------- 4. PILL / FILTER TABS ---------- */
   document.querySelectorAll('.pill-tabs').forEach(function (group) {
@@ -158,14 +188,113 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  /* ---------- 10. WISHLIST BUTTON TOGGLE ---------- */
-  document.querySelectorAll('.wish-btn').forEach(function (btn) {
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      btn.classList.toggle('active');
-      btn.style.color = btn.classList.contains('active') ? '#EF4444' : '';
+  /* ---------- 10. WISHLIST BUTTON TOGGLE & API SYNC ---------- */
+  window.initWishlistButtons = async function() {
+    let wishIds = [];
+    const token = localStorage.getItem('sembakoku_token');
+    if (token) {
+      try {
+        const res = await window.apiFetch('/wishlist/ids');
+        if (res.data && Array.isArray(res.data)) {
+          wishIds = res.data.map(id => String(id));
+        }
+      } catch(e) {}
+    }
+
+    document.querySelectorAll('.wish-btn').forEach(function (btn) {
+      const pId = btn.getAttribute('data-product-id');
+      if (pId && wishIds.includes(String(pId))) {
+        btn.classList.add('active');
+        btn.style.color = '#EF4444';
+        const svg = btn.querySelector('svg');
+        if (svg) svg.setAttribute('fill', '#EF4444');
+      }
+
+      if (!btn.__wishlistBound) {
+        btn.__wishlistBound = true;
+        btn.addEventListener('click', async function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          const currentToken = localStorage.getItem('sembakoku_token');
+          if (!currentToken) {
+            if (typeof showToast === 'function') {
+              showToast('Silakan login terlebih dahulu untuk menyimpan ke favorit!', 'warning');
+            }
+            return;
+          }
+
+          const targetId = btn.getAttribute('data-product-id');
+          if (!targetId) return;
+
+          btn.disabled = true;
+          try {
+            const res = await window.apiFetch('/wishlist/toggle', {
+              method: 'POST',
+              body: JSON.stringify({ product_id: targetId })
+            });
+
+            const isFav = res.data && res.data.is_favorite;
+            if (isFav) {
+              btn.classList.add('active');
+              btn.style.color = '#EF4444';
+              const svg = btn.querySelector('svg');
+              if (svg) svg.setAttribute('fill', '#EF4444');
+            } else {
+              btn.classList.remove('active');
+              btn.style.color = '';
+              const svg = btn.querySelector('svg');
+              if (svg) svg.setAttribute('fill', 'none');
+            }
+
+            if (typeof showToast === 'function') {
+              showToast(res.message || 'Daftar favorit diperbarui');
+            }
+            if (typeof window.updateWishlistBadge === 'function') {
+              window.updateWishlistBadge();
+            }
+          } catch(err) {
+            if (typeof showToast === 'function') {
+              showToast(err.message || 'Gagal memperbarui favorit', 'error');
+            }
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
     });
-  });
+
+    if (typeof window.updateWishlistBadge === 'function') {
+      window.updateWishlistBadge();
+    }
+  };
+
+  window.updateWishlistBadge = async function() {
+    const badge = document.getElementById('navWishlistBadge');
+    const token = localStorage.getItem('sembakoku_token');
+    if (!token) {
+      localStorage.setItem('sembakoku_wishlist_count', '0');
+      if (badge) badge.style.display = 'none';
+      return;
+    }
+    try {
+      const res = await window.apiFetch('/wishlist/ids');
+      if (res.data && Array.isArray(res.data)) {
+        const count = res.data.length;
+        localStorage.setItem('sembakoku_wishlist_count', String(count));
+        if (badge) {
+          if (count > 0) {
+            badge.textContent = count;
+            badge.style.display = 'inline-flex';
+          } else {
+            badge.style.display = 'none';
+          }
+        }
+      }
+    } catch(e) {}
+  };
+
+  window.initWishlistButtons();
 
   /* ---------- 11. GLOBAL MULTI-LANGUAGE SYSTEM (ID / EN) ---------- */
   var i18nDict = {
@@ -178,6 +307,20 @@ document.addEventListener('DOMContentLoaded', function () {
   "Profil Saya": "My Profile",
   "Profil Saya — SembakoKu": "My Profile — SembakoKu",
   "Akun Saya": "My Account",
+  "Wishlist": "Wishlist",
+  "Wishlist Saya": "My Wishlist",
+  "Wishlist Saya — SembakoKu": "My Wishlist — SembakoKu",
+  "Produk Favorit": "Favorite Products",
+  "Produk Favorit Saya": "My Favorite Products",
+  "Daftar kebutuhan sembako pilihan yang Anda simpan untuk dibeli nanti.": "List of selected grocery items you saved to buy later.",
+  "Daftar kebutuhan sembako yang Anda simpan untuk dibeli nanti.": "List of grocery items you saved to buy later.",
+  "Wishlist Anda Masih Kosong": "Your Wishlist is Empty",
+  "Simpan produk sembako favorit Anda dengan menekan ikon hati pada kartu produk agar mudah dipesan kembali kapan saja.": "Save your favorite groceries by clicking the heart icon on product cards for easy reordering anytime.",
+  "Memuat daftar favorit Anda...": "Loading your favorites...",
+  "Hapus dari Favorit": "Remove from Favorites",
+  "Dashboard Admin": "Admin Dashboard",
+  "Pengaturan Akun": "Account Settings",
+  "Masuk sebagai": "Signed in as",
   "Riwayat Pesanan": "Order History",
   "Riwayat Pesanan — SembakoKu": "Order History — SembakoKu",
   "Keluar": "Log Out",
@@ -660,26 +803,63 @@ document.addEventListener('DOMContentLoaded', function () {
   "Kembali ke Keranjang": "Back to Cart"
 };
 
+  // Generate reverse dictionary for clean bidirectional translation (EN -> ID)
+  var reverseI18nDict = {};
+  for (var idKey in i18nDict) {
+    if (Object.prototype.hasOwnProperty.call(i18nDict, idKey)) {
+      var enVal = i18nDict[idKey];
+      if (idKey !== enVal) {
+        if (!reverseI18nDict[enVal]) {
+          reverseI18nDict[enVal] = idKey;
+        }
+      }
+    }
+  }
+  // Common variants / edge cases
+  reverseI18nDict["3,400+ satisfied customers"] = "3.400+ pelanggan puas";
+  reverseI18nDict["3.400+ satisfied customers"] = "3.400+ pelanggan puas";
+
   var sortedPhraseKeys = Object.keys(i18nDict).sort(function (a, b) {
     return b.length - a.length;
   });
+  var sortedReverseKeys = Object.keys(reverseI18nDict).sort(function (a, b) {
+    return b.length - a.length;
+  });
+
+  function translateText(text, lang) {
+    if (!text || typeof text !== 'string') return text;
+    var dict = (lang === 'en') ? i18nDict : reverseI18nDict;
+    var keys = (lang === 'en') ? sortedPhraseKeys : sortedReverseKeys;
+
+    var trimmed = text.trim();
+    if (dict[trimmed]) {
+      var matchLeading = text.match(/^\s*/);
+      var matchTrailing = text.match(/\s*$/);
+      var leadingSpace = matchLeading ? matchLeading[0] : '';
+      var trailingSpace = matchTrailing ? matchTrailing[0] : '';
+      return leadingSpace + dict[trimmed] + trailingSpace;
+    }
+
+    var val = text;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (val.indexOf(k) !== -1) {
+        val = val.split(k).join(dict[k]);
+      }
+    }
+    return val;
+  }
 
   function translateDomNode(node, lang) {
+    if (!node) return;
+
     if (node.nodeType === Node.TEXT_NODE) {
-      if (node.__origText === undefined) {
-        node.__origText = node.nodeValue;
-      }
-      if (lang === 'en') {
-        var val = node.__origText;
-        for (var i = 0; i < sortedPhraseKeys.length; i++) {
-          var k = sortedPhraseKeys[i];
-          if (val.indexOf(k) !== -1) {
-            val = val.split(k).join(i18nDict[k]);
-          }
-        }
-        node.nodeValue = val;
-      } else {
-        node.nodeValue = node.__origText;
+      var currentVal = node.nodeValue;
+      if (!currentVal || !currentVal.trim()) return;
+
+      var newVal = translateText(currentVal, lang);
+      if (newVal !== currentVal) {
+        node.nodeValue = newVal;
       }
       return;
     }
@@ -691,32 +871,20 @@ document.addEventListener('DOMContentLoaded', function () {
       for (var a = 0; a < attrs.length; a++) {
         var attrName = attrs[a];
         var attrVal = node.getAttribute(attrName);
-        if (attrVal) {
-          var origKey = '__orig_' + attrName;
-          if (node[origKey] === undefined) {
-            node[origKey] = attrVal;
-          }
-          if (lang === 'en') {
-            var transVal = node[origKey];
-            for (var i = 0; i < sortedPhraseKeys.length; i++) {
-              var k = sortedPhraseKeys[i];
-              if (transVal.indexOf(k) !== -1) {
-                transVal = transVal.split(k).join(i18nDict[k]);
-              }
-            }
-            node.setAttribute(attrName, transVal);
-          } else {
-            node.setAttribute(attrName, node[origKey]);
+        if (attrVal && attrVal.trim()) {
+          var newAttrVal = translateText(attrVal, lang);
+          if (newAttrVal !== attrVal) {
+            node.setAttribute(attrName, newAttrVal);
           }
         }
       }
 
       if (node.tagName === 'INPUT' && (node.type === 'button' || node.type === 'submit')) {
-        if (node.__origValue === undefined) node.__origValue = node.value;
-        if (lang === 'en' && i18nDict[node.__origValue]) {
-          node.value = i18nDict[node.__origValue];
-        } else if (lang === 'id' && node.__origValue) {
-          node.value = node.__origValue;
+        if (node.value && node.value.trim()) {
+          var newInputValue = translateText(node.value, lang);
+          if (newInputValue !== node.value) {
+            node.value = newInputValue;
+          }
         }
       }
 
@@ -730,22 +898,11 @@ document.addEventListener('DOMContentLoaded', function () {
   function applyGlobalLanguage(lang, showNotification) {
     if (lang !== 'en' && lang !== 'id') lang = 'id';
     localStorage.setItem('sembakoku_lang', lang);
+    document.cookie = "sembakoku_lang=" + encodeURIComponent(lang) + ";path=/;max-age=" + (365 * 24 * 3600) + ";SameSite=Lax";
     document.documentElement.lang = lang;
 
-    if (document.__origTitle === undefined) {
-      document.__origTitle = document.title;
-    }
-    if (lang === 'en') {
-      var tVal = document.__origTitle;
-      for (var i = 0; i < sortedPhraseKeys.length; i++) {
-        var k = sortedPhraseKeys[i];
-        if (tVal.indexOf(k) !== -1) {
-          tVal = tVal.split(k).join(i18nDict[k]);
-        }
-      }
-      document.title = tVal;
-    } else {
-      document.title = document.__origTitle;
+    if (document.title) {
+      document.title = translateText(document.title, lang);
     }
 
     if (document.body) {
@@ -757,13 +914,24 @@ document.addEventListener('DOMContentLoaded', function () {
       langSelectEl.value = lang;
     }
 
+    if (typeof updateLangBtnState === 'function') {
+      updateLangBtnState(lang);
+    }
+
     // Sync navbar toggle state
     syncNavLangToggle(lang);
 
+    // Broadcast change for other listeners
+    window.dispatchEvent(new CustomEvent('sembakoku:langchange', { detail: { lang: lang } }));
+
     if (showNotification && typeof window.showToast === 'function') {
-      window.showToast(lang === 'en' ? 'Language switched to English <svg style="vertical-align: middle; margin-left:4px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>' : 'Bahasa diubah ke Bahasa Indonesia <svg style="vertical-align: middle; margin-left:4px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>');
+      window.showToast(lang === 'en' ? 'Language switched to English <svg style="vertical-align: middle; margin-left:4px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"></path></svg>' : 'Bahasa diubah ke Bahasa Indonesia <svg style="vertical-align: middle; margin-left:4px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"></path></svg>');
     }
   }
+
+  // Export globally for dynamic pages
+  window.applyGlobalLanguage = applyGlobalLanguage;
+  window.translateDomNode = translateDomNode;
 
   /* ---------- NAVBAR LANG TOGGLE SYNC ---------- */
   function syncNavLangToggle(lang) {
@@ -781,19 +949,31 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // Navbar toggle click handlers
-  var navLangBtnId = document.getElementById('navLangBtnId');
-  var navLangBtnEn = document.getElementById('navLangBtnEn');
-  if (navLangBtnId) {
-    navLangBtnId.addEventListener('click', function () {
-      applyGlobalLanguage('id', true);
-      setTimeout(function() { window.location.reload(); }, 600);
+  // Navbar toggle click handlers (INSTANT SWITCH WITHOUT RELOAD)
+  var navLangToggle = document.getElementById('navLangToggle');
+  if (navLangToggle) {
+    navLangToggle.addEventListener('click', function (e) {
+      var btn = e.target.closest('.lang-toggle__btn');
+      if (btn) {
+        var targetLang = btn.getAttribute('data-lang');
+        if (targetLang) applyGlobalLanguage(targetLang, true);
+      } else {
+        var cur = localStorage.getItem('sembakoku_lang') || 'id';
+        applyGlobalLanguage(cur === 'en' ? 'id' : 'en', true);
+      }
     });
   }
-  if (navLangBtnEn) {
+
+  var navLangBtnId = document.getElementById('navLangBtnId');
+  var navLangBtnEn = document.getElementById('navLangBtnEn');
+  if (navLangBtnId && !navLangToggle) {
+    navLangBtnId.addEventListener('click', function () {
+      applyGlobalLanguage('id', true);
+    });
+  }
+  if (navLangBtnEn && !navLangToggle) {
     navLangBtnEn.addEventListener('click', function () {
       applyGlobalLanguage('en', true);
-      setTimeout(function() { window.location.reload(); }, 600);
     });
   }
 
@@ -803,19 +983,25 @@ document.addEventListener('DOMContentLoaded', function () {
     langSelectEl.value = localStorage.getItem('sembakoku_lang') || 'id';
     langSelectEl.addEventListener('change', function () {
       applyGlobalLanguage(langSelectEl.value, true);
-      setTimeout(function() { window.location.reload(); }, 600);
     });
   }
 
   window.addEventListener('storage', function (e) {
     if (e.key === 'sembakoku_lang' && e.newValue) {
       applyGlobalLanguage(e.newValue, false);
-      setTimeout(function() { window.location.reload(); }, 600);
     }
   });
 
   var initialLang = localStorage.getItem('sembakoku_lang') || 'id';
-  applyGlobalLanguage(initialLang, false);
+  if (initialLang === 'en') {
+    applyGlobalLanguage('en', false);
+  } else {
+    document.documentElement.lang = 'id';
+    syncNavLangToggle('id');
+    var langSelectInit = document.getElementById('languageSelect');
+    if (langSelectInit) langSelectInit.value = 'id';
+    if (typeof updateLangBtnState === 'function') updateLangBtnState('id');
+  }
 
   /* ---------- PROMO STRIKETHROUGH FORMATTER ---------- */
   document.querySelectorAll('.product-card, .detail-info').forEach(container => {
@@ -859,15 +1045,15 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ---------- AUTO TRANSLATE DYNAMIC CONTENT ---------- */
-    let __isTranslating = false;
-    const langObserver = new MutationObserver(function(mutations) {
+    var __isTranslating = false;
+    var langObserver = new MutationObserver(function(mutations) {
       if (__isTranslating) return;
-      const currentLang = localStorage.getItem('sembakoku_lang') || 'id';
+      var currentLang = localStorage.getItem('sembakoku_lang') || 'id';
       if (currentLang !== 'en') return;
       
-      let shouldTranslate = false;
-      for (let i = 0; i < mutations.length; i++) {
-        if (mutations[i].addedNodes.length > 0 || mutations[i].type === 'characterData') {
+      var shouldTranslate = false;
+      for (var i = 0; i < mutations.length; i++) {
+        if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
           shouldTranslate = true;
           break;
         }
@@ -876,12 +1062,14 @@ document.addEventListener('DOMContentLoaded', function () {
       if (shouldTranslate) {
         __isTranslating = true;
         setTimeout(function() {
-           translateDomNode(document.body, currentLang);
-           __isTranslating = false;
-        }, 50);
+          translateDomNode(document.body, currentLang);
+          __isTranslating = false;
+        }, 60);
       }
     });
     
-    langObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (document.body) {
+      langObserver.observe(document.body, { childList: true, subtree: true });
+    }
 
 });

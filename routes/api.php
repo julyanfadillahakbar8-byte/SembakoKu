@@ -5,9 +5,12 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\VoucherController;
+use App\Http\Controllers\Api\WishlistController;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +32,8 @@ use Illuminate\Support\Facades\Route;
 // Authentication
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
 // Categories (Public Listing & Detail)
 Route::get('/categories', [CategoryController::class, 'index']);
@@ -48,6 +53,10 @@ Route::post('/cart/add', [CartController::class, 'add']);
 Route::put('/cart/{itemId}', [CartController::class, 'update']);
 Route::delete('/cart/{itemId}', [CartController::class, 'remove']);
 Route::delete('/cart', [CartController::class, 'clear']);
+
+// Vouchers & Promo Codes
+Route::get('/vouchers', [VoucherController::class, 'index']);
+Route::post('/vouchers/apply', [VoucherController::class, 'apply']);
 
 // Checkout & Payment Receipt / Midtrans
 Route::post('/checkout', [CheckoutController::class, 'checkout']);
@@ -112,6 +121,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::put('/profile', [AuthController::class, 'updateProfile']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Wishlist Endpoints
+    Route::get('/wishlist', [WishlistController::class, 'index']);
+    Route::get('/wishlist/ids', [WishlistController::class, 'ids']);
+    Route::post('/wishlist/toggle', [WishlistController::class, 'toggle']);
+
+    // Notification Preferences & History Endpoints
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/test', [NotificationController::class, 'test']);
 });
 
 
@@ -142,6 +162,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
     // Customer & Reports Management
     Route::get('/customers', [AdminDashboardController::class, 'customers']);
     Route::get('/reports', [AdminDashboardController::class, 'reports']);
+    Route::get('/reports/export', [AdminDashboardController::class, 'exportReports']);
 
     // Review Management
     Route::get('/reviews', [ReviewController::class, 'adminIndex']);

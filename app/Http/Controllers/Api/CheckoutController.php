@@ -7,6 +7,9 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Voucher;
+use App\Services\NotificationService;
+use App\Services\ShippingService;
 use App\Traits\ApiResponse;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -36,12 +39,18 @@ class CheckoutController extends Controller
             'items.*.id'     => 'nullable|integer',
             'items.*.product_id' => 'nullable|integer',
             'items.*.qty'    => 'nullable|integer|min:1',
+            'shipping_lat'   => 'nullable|required_with:shipping_lng|numeric|between:-90,90',
+            'shipping_lng'   => 'nullable|required_with:shipping_lat|numeric|between:-180,180',
+            'shipping_distance_km' => 'nullable|numeric|min:0',
             'shipping_fee'   => 'nullable|numeric|min:0',
+            'voucher_code'   => 'nullable|string|max:50',
         ], [
             'name.required'           => 'Nama penerima wajib diisi.',
             'phone.required'          => 'Nomor telepon wajib diisi.',
             'address.required'        => 'Alamat lengkap pengiriman wajib diisi.',
             'payment_method.required' => 'Pilih metode pembayaran terlebih dahulu.',
+            'shipping_lat.required_with' => 'Koordinat latitude pengiriman tidak lengkap.',
+            'shipping_lng.required_with' => 'Koordinat longitude pengiriman tidak lengkap.',
         ]);
 
         if ($validator->fails()) {
@@ -54,10 +63,33 @@ class CheckoutController extends Controller
             return $this->errorResponse('Silakan login terlebih dahulu untuk melakukan checkout.', 401);
         }
 
-        $shippingFee = $request->filled('shipping_fee') ? (float) $request->shipping_fee : 10000;
+        $shippingService = app(ShippingService::class);
+        $shippingLat = null;
+        $shippingLng = null;
+
+        if ($request->filled('shipping_lat') && $request->filled('shipping_lng')) {
+            $shippingLat = (float) $request->input('shipping_lat');
+            $shippingLng = (float) $request->input('shipping_lng');
+            $shippingDistanceKm = $shippingService->distanceFromStoreKm($shippingLat, $shippingLng);
+        } elseif ($request->filled('shipping_distance_km')) {
+            $shippingDistanceKm = round((float) $request->input('shipping_distance_km'), 2);
+        } else {
+            $shippingDistanceKm = 0.0;
+        }
+
+        if (!$shippingService->isWithinMaxDistance($shippingDistanceKm)) {
+            $maxKm = $shippingService->getMaxDistanceKm();
+            return $this->errorResponse(
+                "Jarak pengiriman ({$shippingDistanceKm} km) melebihi batas maksimal pengantaran lokal ({$maxKm} km).",
+                422,
+                ['shipping_distance_km' => ["Maksimal jarak pengiriman adalah {$maxKm} km."]]
+            );
+        }
+
+        $shippingFee = $shippingService->calculateFee($shippingDistanceKm);
 
         try {
-            $order = DB::transaction(function () use ($request, $user, $shippingFee) {
+            $order = DB::transaction(function () use ($request, $user, $shippingFee, $shippingDistanceKm, $shippingLat, $shippingLng) {
                 // 1. Gather checkout items (either from DB cart or direct request payload)
                 $itemsToProcess = [];
 
@@ -155,7 +187,22 @@ class CheckoutController extends Controller
                     ];
                 }
 
-                $grandTotal = $subtotal + $shippingFee;
+                // Calculate voucher discount if provided
+                $discountAmount = 0;
+                $appliedVoucherCode = null;
+
+                if ($request->filled('voucher_code')) {
+                    $voucher = Voucher::where('code', strtoupper(trim($request->voucher_code)))->first();
+                    if ($voucher) {
+                        $vCheck = $voucher->validateForSubtotal($subtotal);
+                        if ($vCheck['valid']) {
+                            $discountAmount = $voucher->calculateDiscount($subtotal);
+                            $appliedVoucherCode = $voucher->code;
+                        }
+                    }
+                }
+
+                $grandTotal = max(0, $subtotal - $discountAmount + $shippingFee);
 
                 // 4. Generate unique order code & tracking resi
                 $todayDateStr = date('Ymd');
@@ -189,11 +236,16 @@ class CheckoutController extends Controller
                     'customer_name'        => $request->name,
                     'customer_phone'       => $request->phone,
                     'shipping_address'     => $request->address,
-                    'shipping_city'        => $request->city ?? 'Jakarta Selatan',
+                    'shipping_city'        => $request->city ?? 'Malang',
                     'shipping_postal_code' => $request->postal_code ?? '',
                     'notes'                => $request->notes ?? '',
                     'subtotal'             => $subtotal,
                     'shipping_fee'         => $shippingFee,
+                    'shipping_distance_km' => $shippingDistanceKm,
+                    'shipping_lat'         => $shippingLat,
+                    'shipping_lng'         => $shippingLng,
+                    'discount_amount'      => $discountAmount,
+                    'voucher_code'         => $appliedVoucherCode,
                     'grand_total'          => $grandTotal,
                     'payment_method'       => $paymentMethod,
                     'payment_bank'         => $paymentBank,
@@ -254,6 +306,8 @@ class CheckoutController extends Controller
             $selectedBank = $order->payment_bank ?? 'BCA';
             $responseData['va_number'] = $bankVaNumbers[$selectedBank] ?? $bankVaNumbers['BCA'];
             $responseData['qris_image'] = asset('images/qris.png');
+
+            app(NotificationService::class)->notifyOrderEvent($order, 'checkout');
 
             return $this->successResponse($responseData, 'Pesanan Anda berhasil dibuat!', 201);
 

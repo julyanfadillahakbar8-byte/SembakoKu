@@ -25,6 +25,11 @@ class Order extends Model
         'notes',
         'subtotal',
         'shipping_fee',
+        'shipping_distance_km',
+        'shipping_lat',
+        'shipping_lng',
+        'discount_amount',
+        'voucher_code',
         'grand_total',
         'payment_method',
         'payment_bank',
@@ -42,9 +47,13 @@ class Order extends Model
     ];
 
     protected $casts = [
-        'subtotal' => 'decimal:2',
-        'shipping_fee' => 'decimal:2',
-        'grand_total' => 'decimal:2',
+        'subtotal'             => 'decimal:2',
+        'shipping_fee'         => 'decimal:2',
+        'shipping_distance_km' => 'decimal:2',
+        'shipping_lat'         => 'float',
+        'shipping_lng'         => 'float',
+        'discount_amount'      => 'decimal:2',
+        'grand_total'          => 'decimal:2',
     ];
 
     protected $appends = [
@@ -56,6 +65,7 @@ class Order extends Model
         'is_expired',
         'expires_at',
         'has_review',
+        'shipping_cost',
     ];
 
     /**
@@ -244,5 +254,10 @@ class Order extends Model
             return null;
         }
         return $this->created_at->copy()->addHours(2)->toIso8601String();
+    }
+
+    public function getShippingCostAttribute(): float
+    {
+        return (float) ($this->shipping_fee ?? 0);
     }
 }

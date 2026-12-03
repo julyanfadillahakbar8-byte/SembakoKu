@@ -3,7 +3,8 @@
 @section('title', 'Checkout — SembakoKu')
 
 @section('styles')
-  <link rel="stylesheet" href="{{ asset('css/checkout.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="{{ asset('css/checkout.css') }}?v={{ filemtime(public_path('css/checkout.css')) }}">
   <script>
     (function() {
       var token = localStorage.getItem('sembakoku_token');
@@ -30,9 +31,49 @@
             <div class="form-group"><label>Nama Penerima</label><input type="text" name="name" id="checkoutName" placeholder="Nama lengkap" required></div>
             <div class="form-group"><label>Nomor Telepon</label><input type="tel" name="phone" id="checkoutPhone" placeholder="08xxxxxxxxxx" required></div>
             <div class="form-group full"><label>Alamat Lengkap</label><textarea name="address" id="checkoutAddress" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan" required></textarea></div>
-            <div class="form-group"><label>Kota</label><input type="text" name="city" id="checkoutCity" placeholder="Jakarta Selatan" required></div>
+            <div class="form-group"><label>Kota</label><input type="text" name="city" id="checkoutCity" placeholder="Malang" required></div>
             <div class="form-group"><label>Kode Pos</label><input type="text" name="postal_code" id="checkoutPostalCode" placeholder="12345"></div>
             <div class="form-group full"><label>Catatan (opsional)</label><input type="text" name="notes" id="checkoutNotes" placeholder="Contoh: titip di satpam / kurir hubungi dulu"></div>
+          </div>
+
+          <!-- Peta Interaktif Penentuan Jarak Pengiriman -->
+          <div class="shipping-map-section">
+            <div class="shipping-map-header">
+              <div>
+                <h4 class="shipping-map-title">Titik Lokasi Pengiriman di Peta</h4>
+                <p class="shipping-map-subtitle">Geser atau klik pin pada peta untuk menghitung ongkos kirim (Rp14.000 / 2 km) dari {{ config('shipping.store_name') }}.</p>
+              </div>
+              <button type="button" id="btnUseMyLocation" class="btn btn--outline btn--sm shipping-geo-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
+                <span>Gunakan Lokasi Saya</span>
+              </button>
+            </div>
+
+            <div class="shipping-search-wrap">
+              <div class="shipping-search-row">
+                <input type="text" id="mapSearchInput" placeholder="Cari alamat, kelurahan, kecamatan, atau kota..." autocomplete="off">
+                <button type="button" id="btnMapSearch" class="btn btn--primary btn--sm">Cari Alamat</button>
+              </div>
+              <div id="mapSearchResults" class="shipping-search-results" style="display:none;"></div>
+            </div>
+
+            <div id="shippingMap" class="shipping-map-canvas"></div>
+
+            <div id="shippingDistanceInfo" class="shipping-distance-bar">
+              <div class="shipping-distance-metric">
+                <span>Jarak dari toko:</span>
+                <strong id="shippingDistanceText">0,00 km</strong>
+              </div>
+              <div class="shipping-distance-metric">
+                <span>Estimasi ongkir:</span>
+                <strong id="shippingFeePreview">Rp14.000</strong>
+              </div>
+            </div>
+            <div id="shippingDistanceAlert" class="shipping-distance-alert" style="display:none;"></div>
+
+            <input type="hidden" name="shipping_lat" id="shippingLat">
+            <input type="hidden" name="shipping_lng" id="shippingLng">
+            <input type="hidden" name="shipping_distance_km" id="shippingDistanceKm">
           </div>
         </div>
 
@@ -148,12 +189,27 @@
       <div class="summary-box">
         <h3>Ringkasan Pesanan</h3>
         <div id="checkoutItemsList">
-          <div class="summary-row"><span>Beras Premium 5 Kg x1</span><strong>Rp75.000</strong></div>
-          <div class="summary-row"><span>Minyak Goreng 1L x2</span><strong>Rp40.000</strong></div>
-          <div class="summary-row"><span>Gula Pasir 1Kg x1</span><strong>Rp18.000</strong></div>
+          <div class="summary-row"><span>Memuat item keranjang...</span><strong>-</strong></div>
         </div>
-        <div class="summary-row"><span>Ongkos Kirim</span><strong id="checkoutShipping">Rp10.000</strong></div>
-        <div class="summary-total"><span>Total Pembayaran</span><span id="checkoutTotal">Rp143.000</span></div>
+        <div class="summary-row"><span id="checkoutShippingLabel">Ongkos Kirim</span><strong id="checkoutShipping">Rp14.000</strong></div>
+        <div class="summary-row" id="rowCheckoutDiscount" style="display:none; color:var(--primary-green);">
+          <span>Diskon Promo</span><strong id="checkoutDiscount">-Rp0</strong>
+        </div>
+        <div class="summary-total"><span>Total Pembayaran</span><span id="checkoutTotal">Rp0</span></div>
+
+        <!-- Voucher Box in Checkout -->
+        <div class="voucher-box" style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border-color);">
+          <label style="font-size:0.85rem; font-weight:600; display:block; margin-bottom:6px;">Kode Promo / Voucher</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="checkoutVoucherInput" placeholder="Contoh: SEMBAKOHEMAT" style="flex:1; padding:8px 12px; border:1px solid var(--border-color); border-radius:8px; text-transform:uppercase; font-size:0.85rem; font-weight:600;">
+            <button type="button" id="btnApplyCheckoutVoucher" class="btn btn--primary" style="padding:8px 14px; font-size:0.85rem; white-space:nowrap;">Gunakan</button>
+          </div>
+          <div id="checkoutVoucherNotice" style="display:none; margin-top:8px; font-size:0.8rem; color:var(--primary-green); background:#f0fdf4; border:1px solid #bbf7d0; padding:6px 10px; border-radius:6px; justify-content:space-between; align-items:center;">
+            <span>Kode <strong id="checkoutVoucherCodeText"></strong> terpasang!</span>
+            <button type="button" id="btnRemoveCheckoutVoucher" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:0.8rem; font-weight:600;">Hapus</button>
+          </div>
+        </div>
+
         <button type="submit" class="btn btn--primary btn--full" style="margin-top:18px;">Bayar Sekarang</button>
       </div>
     </form>
@@ -162,5 +218,19 @@
 @endsection
 
 @section('scripts')
-  <script src="{{ asset('js/checkout.js') }}"></script>
+  @php
+    $shippingConfig = [
+      'storeName'     => config('shipping.store_name'),
+      'storeLat'      => (float) config('shipping.store_lat'),
+      'storeLng'      => (float) config('shipping.store_lng'),
+      'ratePerBlock'  => (int) config('shipping.rate_per_block'),
+      'blockSizeKm'   => (float) config('shipping.block_size_km'),
+      'maxDistanceKm' => (float) config('shipping.max_distance_km'),
+    ];
+  @endphp
+  <script>
+    window.SEMBAKOKU_SHIPPING_CONFIG = @json($shippingConfig);
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="{{ asset('js/checkout.js') }}?v={{ file_exists(public_path('js/checkout.js')) ? filemtime(public_path('js/checkout.js')) : '1.0' }}"></script>
 @endsection

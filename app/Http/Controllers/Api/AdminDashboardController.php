@@ -7,10 +7,13 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Traits\ApiResponse;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class AdminDashboardController extends Controller
 {
@@ -257,6 +260,12 @@ class AdminDashboardController extends Controller
         $order->refresh();
         $order->load('items');
 
+        if ($oldStatus !== $newStatus || $request->filled('tracking_number')) {
+            app(\App\Services\NotificationService::class)->notifyOrderEvent($order, 'status_updated', [
+                'old_status' => $oldStatus,
+            ]);
+        }
+
         return $this->successResponse($order, "Status pesanan '{$order->order_code}' berhasil diubah menjadi: {$order->order_status}.");
     }
 
@@ -368,33 +377,73 @@ class AdminDashboardController extends Controller
     }
 
     /**
+     * Apply date range or period filter to an orders query.
+     */
+    protected function applyDateFilter($query, Request $request, ?string &$periodLabel = null, string $dateColumn = 'orders.created_at'): void
+    {
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            $start = Carbon::parse($request->start_date)->startOfDay();
+            $end = Carbon::parse($request->end_date)->endOfDay();
+            $query->whereBetween($dateColumn, [$start, $end]);
+            $periodLabel = $start->format('d/m/Y') . ' s/d ' . $end->format('d/m/Y');
+        } elseif ($request->filled('start_date')) {
+            $start = Carbon::parse($request->start_date)->startOfDay();
+            $query->where($dateColumn, '>=', $start);
+            $periodLabel = 'Mulai ' . $start->format('d/m/Y');
+        } elseif ($request->filled('end_date')) {
+            $end = Carbon::parse($request->end_date)->endOfDay();
+            $query->where($dateColumn, '<=', $end);
+            $periodLabel = 'Sampai ' . $end->format('d/m/Y');
+        } elseif ($request->filled('date')) {
+            $date = Carbon::parse($request->date);
+            $query->whereDate($dateColumn, $date);
+            $periodLabel = 'Tanggal ' . $date->format('d/m/Y');
+        } else {
+            $period = $request->get('period', 'month');
+            if ($period === 'day' || $period === 'hari') {
+                $query->whereDate($dateColumn, today());
+                $periodLabel = 'Hari Ini (' . today()->format('d/m/Y') . ')';
+            } elseif ($period === 'week' || $period === 'minggu') {
+                $startWeek = now()->startOfWeek();
+                $endWeek = now()->endOfWeek();
+                $query->whereBetween($dateColumn, [$startWeek, $endWeek]);
+                $periodLabel = 'Minggu Ini (' . $startWeek->format('d/m') . ' - ' . $endWeek->format('d/m/Y') . ')';
+            } elseif ($period === 'month' || $period === 'bulan') {
+                $query->whereMonth($dateColumn, now()->month)->whereYear($dateColumn, now()->year);
+                $periodLabel = 'Bulan Ini (' . now()->translatedFormat('F Y') . ')';
+            } elseif ($period === 'year' || $period === 'tahun') {
+                $query->whereYear($dateColumn, now()->year);
+                $periodLabel = 'Tahun Ini (' . now()->year . ')';
+            } else {
+                $periodLabel = 'Semua Periode';
+            }
+        }
+    }
+
+    /**
      * Get sales reports for Admin.
      */
     public function reports(Request $request): JsonResponse
     {
         Order::cancelExpiredOrders();
 
-        $period = $request->get('period', 'month'); // day, week, month, year
         $query = Order::whereIn('order_status', ['Dibayar', 'Diproses', 'Dikirim', 'Selesai']);
-
-        if ($period === 'day' || $period === 'hari') {
-            $query->whereDate('created_at', today());
-        } elseif ($period === 'week' || $period === 'minggu') {
-            $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
-        } elseif ($period === 'month' || $period === 'bulan') {
-            $query->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year);
-        } elseif ($period === 'year' || $period === 'tahun') {
-            $query->whereYear('created_at', now()->year);
-        }
+        $periodLabel = '';
+        $this->applyDateFilter($query, $request, $periodLabel, 'orders.created_at');
 
         $totalSales = (float) $query->sum('grand_total');
         $totalOrders = (int) $query->count();
         $avgTransaction = $totalOrders > 0 ? round($totalSales / $totalOrders) : 0;
 
-        // Top products
-        $topProducts = DB::table('order_items')
+        // Top products matching the same date/period filter
+        $topProductsQuery = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
-            ->whereIn('orders.order_status', ['Dibayar', 'Diproses', 'Dikirim', 'Selesai'])
+            ->whereIn('orders.order_status', ['Dibayar', 'Diproses', 'Dikirim', 'Selesai']);
+        
+        $dummyLabel = '';
+        $this->applyDateFilter($topProductsQuery, $request, $dummyLabel, 'orders.created_at');
+
+        $topProducts = $topProductsQuery
             ->select('order_items.product_name', DB::raw('SUM(order_items.qty) as total_qty'), DB::raw('SUM(order_items.subtotal) as total_revenue'))
             ->groupBy('order_items.product_name')
             ->orderByDesc('total_qty')
@@ -402,7 +451,8 @@ class AdminDashboardController extends Controller
             ->get();
 
         return $this->successResponse([
-            'period'          => $period,
+            'period'          => $request->get('period', 'custom'),
+            'period_label'    => $periodLabel,
             'total_sales'     => $totalSales,
             'formatted_sales' => 'Rp' . number_format($totalSales, 0, ',', '.'),
             'total_orders'    => $totalOrders,
@@ -410,5 +460,90 @@ class AdminDashboardController extends Controller
             'formatted_avg'   => 'Rp' . number_format($avgTransaction, 0, ',', '.'),
             'top_products'    => $topProducts,
         ], 'Laporan penjualan toko SembakoKu.');
+    }
+
+    /**
+     * Export sales report to PDF (default) or CSV format.
+     */
+    public function exportReports(Request $request)
+    {
+        Order::cancelExpiredOrders();
+
+        $query = Order::with('items')->whereIn('order_status', ['Dibayar', 'Diproses', 'Dikirim', 'Selesai']);
+        $periodLabel = '';
+        $this->applyDateFilter($query, $request, $periodLabel, 'orders.created_at');
+
+        $orders = $query->latest()->get();
+        $totalRevenue = (float) $orders->sum('grand_total');
+        $totalOrders = $orders->count();
+        $avgTransaction = $totalOrders > 0 ? round($totalRevenue / $totalOrders) : 0;
+
+        $slugPeriod = Str::slug($periodLabel ?: 'laporan-penjualan');
+
+        // Optional CSV export fallback
+        if ($request->get('format') === 'csv') {
+            $fileName = 'laporan-penjualan-sembakoku-' . $slugPeriod . '-' . date('Ymd-His') . '.csv';
+            $headers = [
+                'Content-Type'        => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+                'Pragma'              => 'no-cache',
+                'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+                'Expires'             => '0',
+            ];
+
+            $callback = function () use ($orders, $periodLabel, $totalRevenue) {
+                $file = fopen('php://output', 'w');
+                fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+                fputcsv($file, ['LAPORAN PENJUALAN TOKO SEMBAKOKU']);
+                fputcsv($file, ['Periode', $periodLabel]);
+                fputcsv($file, ['Tanggal Unduh', date('d-m-Y H:i:s')]);
+                fputcsv($file, ['Total Pesanan Berhasil', count($orders)]);
+                fputcsv($file, []);
+                fputcsv($file, ['ID Pesanan', 'Tanggal', 'Nama Pelanggan', 'Nomor Telepon', 'Alamat Pengiriman', 'Metode Pembayaran', 'Subtotal (Rp)', 'Ongkir (Rp)', 'Grand Total (Rp)', 'Status Pesanan', 'Status Pembayaran', 'Daftar Produk']);
+
+                foreach ($orders as $order) {
+                    $itemsStr = $order->items->map(function ($it) {
+                        return $it->product_name . ' (' . $it->qty . 'x)';
+                    })->implode('; ');
+
+                    fputcsv($file, [
+                        $order->order_code,
+                        $order->created_at ? $order->created_at->format('d/m/Y H:i') : '-',
+                        $order->customer_name,
+                        $order->customer_phone,
+                        $order->shipping_address,
+                        $order->payment_method,
+                        $order->subtotal,
+                        $order->shipping_fee,
+                        $order->grand_total,
+                        $order->order_status,
+                        $order->payment_status,
+                        $itemsStr
+                    ]);
+                }
+
+                fputcsv($file, []);
+                fputcsv($file, ['', '', '', '', '', 'TOTAL OMZET', '', '', $totalRevenue]);
+                fclose($file);
+            };
+
+            return response()->stream($callback, 200, $headers);
+        }
+
+        // Default: Export as PDF
+        $fileName = 'laporan-penjualan-sembakoku-' . $slugPeriod . '-' . date('Ymd-His') . '.pdf';
+        $pdfData = [
+            'orders'          => $orders,
+            'periodLabel'     => $periodLabel,
+            'totalRevenue'    => $totalRevenue,
+            'totalOrders'     => $totalOrders,
+            'avgTransaction'  => $avgTransaction,
+            'printedAt'       => Carbon::now()->translatedFormat('d F Y H:i:s'),
+        ];
+
+        $pdf = Pdf::loadView('admin.pdf.laporan-penjualan', $pdfData);
+        $pdf->setPaper('a4', 'portrait');
+
+        return $pdf->download($fileName);
     }
 }

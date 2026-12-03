@@ -3,7 +3,7 @@
 @section('title', 'Pembayaran — SembakoKu')
 
 @section('styles')
-  <link rel="stylesheet" href="{{ asset('css/checkout.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/checkout.css') }}?v={{ filemtime(public_path('css/checkout.css')) }}">
 @endsection
 
 @section('content')
@@ -15,7 +15,7 @@
 
 
     <!-- 2. MAIN CARD -->
-    <div class="checkout-card" style="padding:24px;">
+    <div class="checkout-card payment-main-card">
 
       <!-- EXPIRED / DIBATALKAN ALERT BOX -->
       <div id="expiredAlertBox" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px 18px;margin-bottom:20px;text-align:left;">
@@ -37,56 +37,60 @@
       </div>
       
       <!-- Total Bayar Card -->
-      <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #f1f5f9;margin-bottom:18px;">
+      <div class="payment-total-box">
         <div>
-          <span style="font-size:0.82rem;color:var(--text-gray);display:block;">Total Pembayaran</span>
-          <strong id="checkoutTotal" style="font-size:1.4rem;color:#000000;font-weight:800;">Rp143.000</strong>
+          <span class="payment-total-label">Total Pembayaran</span>
+          <strong id="checkoutTotal" class="payment-total-amount">Rp143.000</strong>
         </div>
-        <button type="button" class="btn-copy-code" id="btnCopyAmount" onclick="copyText('checkoutTotal', 'Nominal transfer')">
+        <button type="button" class="btn-copy-code payment-copy-btn" id="btnCopyAmount" onclick="copyText('checkoutTotal', 'Nominal transfer')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
           Salin Jumlah
         </button>
       </div>
 
       <!-- ID Pesanan & Metode -->
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:0.86rem;">
-        <span style="color:var(--text-gray);">Metode Pembayaran</span>
-        <strong id="payMethodVal" style="color:#1e293b;">Transfer Bank BCA (Virtual Account)</strong>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;font-size:0.86rem;">
-        <span style="color:var(--text-gray);">Nomor Pesanan</span>
-        <strong id="payOrderId" style="color:#1e293b;font-family:monospace;">#SBK-20260824-001</strong>
+      <div class="payment-meta-list">
+        <div class="payment-meta-row">
+          <span class="payment-meta-label">Metode Pembayaran</span>
+          <strong id="payMethodVal" class="payment-meta-value">Transfer Bank BCA (Virtual Account)</strong>
+        </div>
+        <div class="payment-meta-row">
+          <span class="payment-meta-label">Nomor Pesanan</span>
+          <strong id="payOrderId" class="payment-meta-value payment-order-pill">#SBK-20260824-001</strong>
+        </div>
       </div>
 
       <!-- A. HERO KONTEN MIDTRANS SNAP (Semua Transaksi Non-Tunai) -->
-      <div id="midtransContainer" style="margin-bottom:20px;background:linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);border:1.5px solid #86efac;border-radius:14px;padding:22px 20px;text-align:center;">
-        <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.3"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-          <span style="font-weight:800;color:#166534;font-size:1.05rem;">Midtrans Payment Gateway</span>
-          <span style="background:#16a34a;color:#fff;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;">Otomatis 24/7</span>
+      <div id="midtransContainer" class="midtrans-gateway-card">
+        <div class="midtrans-header">
+          <span class="midtrans-header-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+          </span>
+          <span class="midtrans-header-title">Midtrans Payment Gateway</span>
+          <span class="midtrans-badge-auto">Otomatis 24/7</span>
         </div>
-        <p style="font-size:0.84rem;color:#15803d;margin:0 0 16px 0;line-height:1.45;">
+        <p class="midtrans-desc">
           Selesaikan pembayaran secara instan &amp; aman melalui <strong>QRIS, GoPay, ShopeePay, Virtual Account (BCA, Mandiri, BRI, BNI)</strong>, atau Kartu Debit/Kredit.
         </p>
 
         <!-- Payment Channel Tags -->
-        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:18px;">
-          <span style="font-size:0.75rem;font-weight:700;color:#0f766e;background:#ccfbf1;padding:4px 9px;border-radius:6px;border:1px solid #99f6e4;">QRIS All Payment</span>
-          <span style="font-size:0.75rem;font-weight:700;color:#1d4ed8;background:#dbeafe;padding:4px 9px;border-radius:6px;border:1px solid #bfdbfe;">BCA VA</span>
-          <span style="font-size:0.75rem;font-weight:700;color:#c2410c;background:#ffedd5;padding:4px 9px;border-radius:6px;border:1px solid #fed7aa;">Mandiri VA</span>
-          <span style="font-size:0.75rem;font-weight:700;color:#15803d;background:#dcfce7;padding:4px 9px;border-radius:6px;border:1px solid #bbf7d0;">BRI BRIVA</span>
-          <span style="font-size:0.75rem;font-weight:700;color:#0369a1;background:#e0f2fe;padding:4px 9px;border-radius:6px;border:1px solid #bae6fd;">BNI VA</span>
-          <span style="font-size:0.75rem;font-weight:700;color:#4338ca;background:#e0e7ff;padding:4px 9px;border-radius:6px;border:1px solid #c7d2fe;">GoPay / ShopeePay</span>
+        <div class="midtrans-channels">
+          <span class="midtrans-channel-chip">QRIS All Payment</span>
+          <span class="midtrans-channel-chip">BCA VA</span>
+          <span class="midtrans-channel-chip">Mandiri VA</span>
+          <span class="midtrans-channel-chip">BRI BRIVA</span>
+          <span class="midtrans-channel-chip">BNI VA</span>
+          <span class="midtrans-channel-chip">GoPay / ShopeePay</span>
         </div>
 
-        <button type="button" class="btn btn--primary btn--full" id="btnPayWithMidtrans" onclick="payWithMidtrans()" style="font-weight:800;font-size:1.02rem;padding:14px;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 14px rgba(22,163,74,0.3);">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-          Bayar Sekarang (Midtrans Snap)
+        <button type="button" class="btn btn--primary btn--full btn-midtrans-pay" id="btnPayWithMidtrans" onclick="payWithMidtrans()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+          <span>Bayar Sekarang (Midtrans Snap)</span>
         </button>
 
-        <div style="font-size:0.78rem;color:#166534;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:5px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          Verifikasi otomatis seketika tanpa perlu upload bukti transfer
+        <div class="midtrans-trust-note">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
+          <span>Verifikasi otomatis seketika tanpa perlu upload bukti transfer</span>
         </div>
       </div>
 
@@ -200,5 +204,5 @@
   @if(!empty($clientKey))
     <script src="{{ $snapUrl }}" data-client-key="{{ $clientKey }}"></script>
   @endif
-  <script src="{{ asset('js/checkout.js') }}"></script>
+  <script src="{{ asset('js/checkout.js') }}?v={{ file_exists(public_path('js/checkout.js')) ? filemtime(public_path('js/checkout.js')) : '1.0' }}"></script>
 @endsection

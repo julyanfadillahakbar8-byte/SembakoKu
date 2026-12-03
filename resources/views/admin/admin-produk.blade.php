@@ -46,13 +46,13 @@
     <div class="form-toolbar">
       <div class="search-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" placeholder="Cari produk...">
+        <input type="text" id="adminSearchProduct" placeholder="Cari produk...">
       </div>
-      <button class="btn btn--primary" data-open-modal="modalTambahProduk">+ Tambah Produk</button>
+      <button class="btn btn--primary" id="btnTambahProduk" data-open-modal="modalTambahProduk">+ Tambah Produk</button>
     </div>
 
     <div class="data-table-wrap">
-      <table class="data-table">
+      <table class="data-table" data-custom-engine="true">
         <thead><tr><th>Gambar</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
         <tbody id="adminProductTable">
             <tr><td colspan="7" style="text-align:center;">Memuat data...</td></tr>
@@ -60,13 +60,7 @@
       </table>
     </div>
 
-    <div class="pagination">
-      <button aria-label="Sebelumnya">‹</button>
-      <button class="active">1</button>
-      <button>2</button>
-      <button>3</button>
-      <button aria-label="Selanjutnya">›</button>
-    </div>
+    <div class="pagination" id="adminProductPagination"></div>
   </main>
 </div>
 
@@ -74,23 +68,42 @@
 <div class="modal-overlay" id="modalTambahProduk">
   <div class="modal-box">
     <h3 id="modalProdukTitle">Tambah Produk Baru</h3>
-    <form id="formProduk">
+    <form id="formProduk" enctype="multipart/form-data">
       <input type="hidden" id="prodId" name="id">
-      <div class="form-group"><label>Nama Produk</label><input type="text" id="prodName" name="name" placeholder="Contoh: Beras Premium 5 Kg" required></div>
       <div class="form-group">
-        <label>Kategori</label>
+        <label for="prodName">Nama Produk <span style="color:var(--danger,#ef4444)">*</span></label>
+        <input type="text" id="prodName" name="name" placeholder="Contoh: Beras Premium 5 Kg" required>
+      </div>
+      <div class="form-group">
+        <label for="prodCategory">Kategori <span style="color:var(--danger,#ef4444)">*</span></label>
         <select id="prodCategory" name="category_id" required>
           <option value="">Memuat kategori...</option>
         </select>
       </div>
       <div class="form-grid">
-        <div class="form-group"><label>Harga (Rp)</label><input type="number" id="prodPrice" name="price" placeholder="0" required></div>
-        <div class="form-group"><label>Stok Awal</label><input type="number" id="prodStock" name="stock" placeholder="0" required></div>
+        <div class="form-group">
+          <label for="prodPrice">Harga (Rp) <span style="color:var(--danger,#ef4444)">*</span></label>
+          <input type="number" id="prodPrice" name="price" placeholder="0" min="0" required>
+        </div>
+        <div class="form-group">
+          <label for="prodStock">Stok Awal <span style="color:var(--danger,#ef4444)">*</span></label>
+          <input type="number" id="prodStock" name="stock" placeholder="0" min="0" required>
+        </div>
       </div>
-      <div class="form-group"><label>Deskripsi</label><textarea id="prodDesc" name="description" rows="3" placeholder="Deskripsi singkat produk"></textarea></div>
-      <div class="form-group"><label>Gambar Produk</label><input type="file" id="prodImage" name="image" accept="image/*"></div>
+      <div class="form-group">
+        <label for="prodDesc">Deskripsi</label>
+        <textarea id="prodDesc" name="description" rows="3" placeholder="Deskripsi singkat produk"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="prodImage">Gambar Produk</label>
+        <input type="file" id="prodImage" name="image" accept="image/*">
+        <div id="imagePreviewContainer" style="display:none;margin-top:10px;align-items:center;gap:12px;">
+          <img id="imagePreview" src="" alt="Preview" style="width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;">
+          <span style="font-size:0.8rem;color:#64748b;" id="imagePreviewName"></span>
+        </div>
+      </div>
       <div class="modal-close-row">
-        <button type="button" class="btn btn--ghost btn--sm" data-close-modal>Batal</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="btnBatalProduk" data-close-modal>Batal</button>
         <button type="submit" id="btnSubmitProduk" class="btn btn--primary btn--sm">Simpan Produk</button>
       </div>
     </form>
@@ -102,17 +115,132 @@
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     const table = document.getElementById('adminProductTable');
-    let products = [];
+    const searchInput = document.getElementById('adminSearchProduct');
+    const paginationContainer = document.getElementById('adminProductPagination');
+    const modal = document.getElementById('modalTambahProduk');
+    const form = document.getElementById('formProduk');
+    const btnAdd = document.getElementById('btnTambahProduk');
+    const btnCancel = document.getElementById('btnBatalProduk');
+    const prodImageInput = document.getElementById('prodImage');
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    const previewImg = document.getElementById('imagePreview');
+    const previewName = document.getElementById('imagePreviewName');
+
+    let allProducts = [];
+    let filteredProducts = [];
     let categories = [];
-    
-    function formatRupiah(num) { return 'Rp' + Number(num).toLocaleString('id-ID'); }
+    let currentPage = 1;
+    const itemsPerPage = 8;
+
+    function formatRupiah(num) {
+        return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function notify(message, type = 'success') {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type);
+        } else {
+            alert(message);
+        }
+    }
+
+    // Modal Controls
+    function openAddModal() {
+        document.getElementById('modalProdukTitle').textContent = 'Tambah Produk Baru';
+        document.getElementById('btnSubmitProduk').textContent = 'Simpan Produk';
+        form.reset();
+        document.getElementById('prodId').value = '';
+        previewContainer.style.display = 'none';
+        previewImg.src = '';
+        previewName.textContent = '';
+        modal.classList.add('is-open');
+    }
+
+    function openEditModal(p) {
+        document.getElementById('modalProdukTitle').textContent = 'Edit Produk';
+        document.getElementById('btnSubmitProduk').textContent = 'Simpan Perubahan';
+        document.getElementById('prodId').value = p.id;
+        document.getElementById('prodName').value = p.name || '';
+        document.getElementById('prodCategory').value = p.category_id || '';
+        document.getElementById('prodPrice').value = p.price || 0;
+        document.getElementById('prodStock').value = p.stock || 0;
+        document.getElementById('prodDesc').value = p.description || '';
+        prodImageInput.value = '';
+
+        if (p.image_url) {
+            previewImg.src = p.image_url;
+            previewName.textContent = 'Gambar saat ini';
+            previewContainer.style.display = 'flex';
+        } else {
+            previewContainer.style.display = 'none';
+            previewImg.src = '';
+            previewName.textContent = '';
+        }
+        modal.classList.add('is-open');
+    }
+
+    function closeModal() {
+        modal.classList.remove('is-open');
+    }
+
+    if (btnAdd) {
+        btnAdd.addEventListener('click', openAddModal);
+    }
+    if (btnCancel) {
+        btnCancel.addEventListener('click', closeModal);
+    }
+    modal.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', closeModal);
+    });
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+            closeModal();
+        }
+    });
+
+    // Image preview on file selection
+    if (prodImageInput) {
+        prodImageInput.addEventListener('change', () => {
+            const file = prodImageInput.files && prodImageInput.files[0];
+            if (file) {
+                previewImg.src = URL.createObjectURL(file);
+                previewName.textContent = file.name;
+                previewContainer.style.display = 'flex';
+            } else {
+                const prodId = document.getElementById('prodId').value;
+                const p = prodId ? allProducts.find(item => item.id == prodId) : null;
+                if (p && p.image_url) {
+                    previewImg.src = p.image_url;
+                    previewName.textContent = 'Gambar saat ini';
+                    previewContainer.style.display = 'flex';
+                } else {
+                    previewContainer.style.display = 'none';
+                    previewImg.src = '';
+                }
+            }
+        });
+    }
 
     async function loadCategories() {
         try {
             const res = await window.apiFetch('/categories');
             categories = res.data || [];
             const select = document.getElementById('prodCategory');
-            select.innerHTML = '<option value="">Pilih Kategori</option>' + categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            select.innerHTML = '<option value="">Pilih Kategori</option>' + 
+                categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
         } catch(e) {
             console.error('Gagal memuat kategori', e);
         }
@@ -120,96 +248,169 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function loadProducts() {
         try {
-            const res = await window.apiFetch('/products?limit=100');
-            products = res.data.data || res.data || [];
-            
-            table.innerHTML = products.map(p => {
-                const sClass = p.stock > 10 ? 'stock-aman' : (p.stock > 0 ? 'stock-menipis' : 'stock-habis');
-                const sText = p.stock > 10 ? 'Aktif' : (p.stock > 0 ? 'Menipis' : 'Habis');
-                const cat = p.category ? p.category.name : '-';
-                const img = p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;">` : '<span style="font-size:1.3rem;"></span>';
-                
-                return `
-                    <tr>
-                        <td><div class="table-thumb">${img}</div></td>
-                        <td>${p.name}</td>
-                        <td>${cat}</td>
-                        <td>${formatRupiah(p.price)}</td>
-                        <td>${p.stock}</td>
-                        <td><span class="stock-badge ${sClass}">${sText}</span></td>
-                        <td>
-                            <div class="table-actions">
-                                <button class="btn-edit" data-product='${JSON.stringify(p).replace(/'/g, "&apos;")}' style="color:var(--primary-green); border:1px solid var(--primary-green); padding:4px 8px; border-radius:4px; margin-right:4px;">
-                                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                                </button>
-                                <button class="btn-delete" data-id="${p.id}" style="color:var(--danger); border:1px solid var(--danger); padding:4px 8px; border-radius:4px;">
-                                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-            
-            // Delete listener
-            document.querySelectorAll('.btn-delete').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
-                    if(confirm('Hapus produk ini?')) {
-                        const id = btn.getAttribute('data-id');
-                        try {
-                            const submitBtn = btn;
-                            const origHtml = submitBtn.innerHTML;
-                            submitBtn.innerHTML = '...';
-                            submitBtn.disabled = true;
-                            await window.apiFetch(`/admin/products/${id}`, { method: 'DELETE' });
-                            showToast('Produk dihapus');
-                            loadProducts();
-                        } catch(err) {
-                            showToast(err.message || 'Gagal menghapus produk', 'error');
-                            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
-                            btn.disabled = false;
-                        }
-                    }
-                });
-            });
-
-            // Edit listener
-            document.querySelectorAll('.btn-edit').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const p = JSON.parse(btn.getAttribute('data-product'));
-                    document.getElementById('modalProdukTitle').textContent = 'Edit Produk';
-                    document.getElementById('prodId').value = p.id;
-                    document.getElementById('prodName').value = p.name;
-                    document.getElementById('prodCategory').value = p.category_id || '';
-                    document.getElementById('prodPrice').value = p.price;
-                    document.getElementById('prodStock').value = p.stock;
-                    document.getElementById('prodDesc').value = p.description || '';
-                    document.getElementById('prodImage').value = ''; // Reset file input
-                    document.getElementById('modalTambahProduk').classList.add('is-open');
-                });
-            });
-            
+            table.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;">Memuat data produk...</td></tr>';
+            const res = await window.apiFetch('/products?all=1');
+            allProducts = res.data || [];
+            if (!Array.isArray(allProducts) && res.data && Array.isArray(res.data.data)) {
+                allProducts = res.data.data;
+            }
+            filterProducts();
         } catch(e) {
-            table.innerHTML = '<tr><td colspan="7" style="color:red; text-align:center;">Gagal memuat produk</td></tr>';
+            table.innerHTML = '<tr><td colspan="7" style="color:red; text-align:center;padding:24px;">Gagal memuat produk</td></tr>';
         }
     }
-    
-    await loadCategories();
-    loadProducts();
-    
-    // Add new product modal reset
-    const btnAdd = document.querySelector('[data-open-modal="modalTambahProduk"]');
-    if (btnAdd) {
-        btnAdd.addEventListener('click', () => {
-            document.getElementById('modalProdukTitle').textContent = 'Tambah Produk Baru';
-            document.getElementById('formProduk').reset();
-            document.getElementById('prodId').value = '';
+
+    function filterProducts() {
+        const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        if (!query) {
+            filteredProducts = [...allProducts];
+        } else {
+            filteredProducts = allProducts.filter(p => {
+                const name = (p.name || '').toLowerCase();
+                const cat = (p.category?.name || '').toLowerCase();
+                const price = String(p.price || '');
+                const stock = String(p.stock || '');
+                return name.includes(query) || cat.includes(query) || price.includes(query) || stock.includes(query);
+            });
+        }
+        currentPage = 1;
+        renderTable();
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', filterProducts);
+    }
+
+    function renderTable() {
+        const query = searchInput ? searchInput.value.trim() : '';
+
+        if (filteredProducts.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center; padding:36px; color:#64748b;">
+                        ${query 
+                            ? `Tidak ada produk yang cocok dengan pencarian "<strong>${escapeHtml(query)}</strong>"` 
+                            : 'Belum ada data produk sembako. Klik tombol <strong>+ Tambah Produk</strong> di atas.'}
+                    </td>
+                </tr>
+            `;
+            renderPagination(0);
+            return;
+        }
+
+        const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIdx = (currentPage - 1) * itemsPerPage;
+        const pageItems = filteredProducts.slice(startIdx, startIdx + itemsPerPage);
+
+        table.innerHTML = pageItems.map(p => {
+            const sClass = p.stock > 10 ? 'stock-aman' : (p.stock > 0 ? 'stock-menipis' : 'stock-habis');
+            const sText = p.stock > 10 ? 'Aktif' : (p.stock > 0 ? 'Menipis' : 'Habis');
+            const cat = p.category ? p.category.name : '-';
+            const img = p.image_url 
+                ? `<img src="${p.image_url}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;" onerror="this.onerror=null;this.parentElement.innerHTML='<span style=\\'font-size:1.3rem;\\'>📦</span>';">` 
+                : '<span style="font-size:1.3rem;">📦</span>';
+
+            return `
+                <tr>
+                    <td><div class="table-thumb">${img}</div></td>
+                    <td><strong>${escapeHtml(p.name)}</strong></td>
+                    <td>${escapeHtml(cat)}</td>
+                    <td>${formatRupiah(p.price)}</td>
+                    <td>${p.stock}</td>
+                    <td><span class="stock-badge ${sClass}">${sText}</span></td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn-edit" data-id="${p.id}" title="Edit Produk" style="color:var(--primary-green,#15803d); border:1px solid var(--primary-green,#15803d); padding:4px 8px; border-radius:4px; margin-right:4px; background:transparent; cursor:pointer;">
+                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            </button>
+                            <button type="button" class="btn-delete" data-id="${p.id}" title="Hapus Produk" style="color:var(--danger,#ef4444); border:1px solid var(--danger,#ef4444); padding:4px 8px; border-radius:4px; background:transparent; cursor:pointer;">
+                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        renderPagination(totalPages);
+
+        // Edit handlers
+        table.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = parseInt(btn.getAttribute('data-id'), 10);
+                const p = allProducts.find(item => item.id === id);
+                if (p) openEditModal(p);
+            });
+        });
+
+        // Delete handlers
+        table.querySelectorAll('.btn-delete').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.getAttribute('data-id');
+                const p = allProducts.find(item => item.id == id);
+                const prodName = p ? p.name : 'produk ini';
+
+                if (confirm(`Apakah Anda yakin ingin menghapus "${prodName}"?`)) {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+
+                    try {
+                        await window.apiFetch(`/admin/products/${id}`, { method: 'DELETE' });
+                        notify('Produk berhasil dihapus');
+                        await loadProducts();
+                    } catch(err) {
+                        notify(err.message || 'Gagal menghapus produk', 'error');
+                        btn.disabled = false;
+                        btn.style.opacity = '1';
+                    }
+                }
+            });
+        });
+    }
+
+    function renderPagination(totalPages) {
+        if (!paginationContainer) return;
+
+        if (totalPages <= 1) {
+            paginationContainer.innerHTML = '';
+            paginationContainer.style.display = 'none';
+            return;
+        }
+
+        paginationContainer.style.display = 'flex';
+        let html = '';
+        html += `<button type="button" id="btnPrevProduct" aria-label="Sebelumnya" ${currentPage === 1 ? 'disabled style="opacity:0.4;cursor:default;"' : ''}>‹</button>`;
+        
+        for (let i = 1; i <= totalPages; i++) {
+            html += `<button type="button" class="${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+        }
+
+        html += `<button type="button" id="btnNextProduct" aria-label="Selanjutnya" ${currentPage === totalPages ? 'disabled style="opacity:0.4;cursor:default;"' : ''}>›</button>`;
+        paginationContainer.innerHTML = html;
+
+        const prevBtn = document.getElementById('btnPrevProduct');
+        if (prevBtn && currentPage > 1) {
+            prevBtn.onclick = () => { currentPage--; renderTable(); };
+        }
+
+        const nextBtn = document.getElementById('btnNextProduct');
+        if (nextBtn && currentPage < totalPages) {
+            nextBtn.onclick = () => { currentPage++; renderTable(); };
+        }
+
+        paginationContainer.querySelectorAll('button[data-page]').forEach(b => {
+            b.onclick = () => {
+                currentPage = parseInt(b.getAttribute('data-page'), 10);
+                renderTable();
+            };
         });
     }
 
     // Form Submit
-    const form = document.getElementById('formProduk');
-    if(form) {
+    if (form) {
         form.onsubmit = async (e) => {
             e.preventDefault();
             const btnSubmit = document.getElementById('btnSubmitProduk');
@@ -221,50 +422,48 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const formData = new FormData(form);
                 const id = document.getElementById('prodId').value;
                 let url = '/admin/products';
-                
-                // Fetch with manual Authorization header since we use FormData which needs special handling in apiFetch?
-                // Wait, apiFetch can handle FormData. Let's use it.
-                // Wait! apiFetch defaults to JSON if we just pass body. We must NOT JSON.stringify it.
-                // Our api.js probably looks at if body is FormData and doesn't stringify, but wait, let's verify.
-                // If it's a PUT request with FormData, Laravel requires _method=PUT inside a POST request.
+
+                if (!id) {
+                    formData.delete('id');
+                }
+
+                // If no file chosen, delete image field to prevent Laravel 422 on empty file input
+                if (!prodImageInput.files || prodImageInput.files.length === 0) {
+                    formData.delete('image');
+                }
+
                 if (id) {
                     url = `/admin/products/${id}`;
                     formData.append('_method', 'PUT');
                 }
 
-                const token = localStorage.getItem('sembakoku_token');
-                const res = await fetch('/api' + url, {
-                    method: 'POST', // always POST when sending FormData, override with _method if PUT
-                    headers: {
-                        'Accept': 'application/json',
-                        'Authorization': 'Bearer ' + token
-                    },
+                await window.apiFetch(url, {
+                    method: 'POST',
                     body: formData
                 });
 
-                const data = await res.json();
-                if (!res.ok) {
-                    // Check for 422
-                    if (res.status === 422 && data.errors) {
-                        const firstError = Object.values(data.errors)[0][0];
-                        throw new Error(firstError);
-                    }
-                    throw new Error(data.message || 'Gagal menyimpan produk');
-                }
-
-                showToast(id ? 'Produk berhasil diperbarui' : 'Produk berhasil ditambahkan');
-                document.getElementById('modalTambahProduk').classList.remove('is-open');
+                notify(id ? 'Produk berhasil diperbarui!' : 'Produk berhasil ditambahkan!');
+                closeModal();
                 form.reset();
-                loadProducts();
+                await loadProducts();
 
             } catch (err) {
-                showToast(err.message || 'Terjadi kesalahan sistem', 'error');
+                let msg = 'Terjadi kesalahan sistem';
+                if (err.errors) {
+                    msg = Object.values(err.errors)[0][0];
+                } else if (err.message) {
+                    msg = err.message;
+                }
+                notify(msg, 'error');
             } finally {
                 btnSubmit.textContent = origText;
                 btnSubmit.disabled = false;
             }
         };
     }
+
+    await loadCategories();
+    await loadProducts();
 });
 </script>
 <script src="{{ asset('js/admin.js') }}"></script>

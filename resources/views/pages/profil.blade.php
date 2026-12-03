@@ -18,9 +18,10 @@
         <h3 id="sidebarName"></h3>
         <p id="sidebarEmail"></p>
         <nav class="profile-menu">
-          <a href="{{ url('/profil') }}" class="active" data-i18n="profileAsideTitle"> Profil Saya</a>
-          <a href="{{ url('/pengaturan-akun') }}"> Pengaturan Akun</a>
-          <a href="{{ url('/login') }}" class="logout" data-i18n="profileAsideLogout" onclick="localStorage.removeItem('sembakoku_role');"> Keluar</a>
+          <a href="{{ url('/profil') }}" class="active" data-i18n="profileAsideTitle">Profil Saya</a>
+          <a href="{{ url('/wishlist') }}" data-i18n="profileAsideWishlist">Wishlist Saya</a>
+          <a href="{{ url('/pengaturan-akun') }}" data-i18n="profileAsideSettings">Pengaturan Akun</a>
+          <a href="{{ url('/login') }}" class="logout" data-i18n="profileAsideLogout" onclick="localStorage.removeItem('sembakoku_token');localStorage.removeItem('sembakoku_user');localStorage.removeItem('sembakoku_role');sessionStorage.clear();">Keluar</a>
         </nav>
       </aside>
 

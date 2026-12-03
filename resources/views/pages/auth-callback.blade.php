@@ -59,18 +59,14 @@
                 localStorage.setItem('sembakoku_user', JSON.stringify(user));
                 localStorage.setItem('sembakoku_role', user.role || 'customer');
 
-                // Redirect based on user role
+                // Arahkan ke Beranda setelah login
                 setTimeout(function() {
-                    if (user.role === 'admin') {
-                        window.location.href = "{{ url('/admin-dashboard') }}";
+                    const redirectAfter = sessionStorage.getItem('redirect_after_login');
+                    if (redirectAfter) {
+                        sessionStorage.removeItem('redirect_after_login');
+                        window.location.href = redirectAfter;
                     } else {
-                        const redirectAfter = sessionStorage.getItem('redirect_after_login');
-                        if (redirectAfter) {
-                            sessionStorage.removeItem('redirect_after_login');
-                            window.location.href = redirectAfter;
-                        } else {
-                            window.location.href = "{{ url('/') }}";
-                        }
+                        window.location.href = "{{ url('/') }}";
                     }
                 }, 300);
             } else {

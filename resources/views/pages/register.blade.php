@@ -42,7 +42,7 @@
           <input type="password" id="password_confirmation" placeholder="Ulangi password" minlength="8" required>
         </div>
         <label class="checkbox-row" style="margin-bottom:20px;">
-          <input type="checkbox" required> Saya menyetujui <a href="#" style="color:var(--primary-green);font-weight:700;" onclick="showToast('Dokumen Syarat & Ketentuan sedang disiapkan'); return false;">Syarat &amp; Ketentuan</a>
+          <input type="checkbox" required> Saya menyetujui <a href="{{ url('/syarat-ketentuan') }}" target="_blank" style="color:var(--primary-green);font-weight:700;">Syarat &amp; Ketentuan</a>
         </label>
         <button type="submit" id="submitBtn" class="btn btn--primary btn--full">Daftar</button>
       </form>

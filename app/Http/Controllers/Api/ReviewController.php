@@ -152,6 +152,17 @@ class ReviewController extends Controller
             }
         }
 
+        if ($request->filled('status') && $request->input('status') !== 'all') {
+            $st = $request->input('status');
+            if ($st === 'replied') {
+                $query->whereNotNull('admin_reply')->where('admin_reply', '!=', '');
+            } elseif ($st === 'pending') {
+                $query->where(function ($sq) {
+                    $sq->whereNull('admin_reply')->orWhere('admin_reply', '');
+                });
+            }
+        }
+
         $reviews = $query->paginate($request->input('per_page', 20));
 
         return $this->successResponse($reviews, 'Daftar ulasan untuk admin.');

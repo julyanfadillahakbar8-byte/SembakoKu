@@ -3,12 +3,404 @@ document.addEventListener('DOMContentLoaded', async function () {
     return 'Rp' + Number(num).toLocaleString('id-ID');
   }
 
-  /* ---------- 1. DYNAMIC CHECKOUT SUMMARY ---------- */
+  /* ---------- 1. DYNAMIC CHECKOUT SUMMARY & DISTANCE SHIPPING ---------- */
   const itemsContainer = document.getElementById('checkoutItemsList');
   const shippingEl = document.getElementById('checkoutShipping');
+  const shippingLabelEl = document.getElementById('checkoutShippingLabel');
   const totalEl = document.getElementById('checkoutTotal');
   const addressForm = document.getElementById('checkoutForm');
+  const rowCheckoutDiscount = document.getElementById('rowCheckoutDiscount');
+  const checkoutDiscount = document.getElementById('checkoutDiscount');
+  const checkoutVoucherInput = document.getElementById('checkoutVoucherInput');
+  const btnApplyCheckoutVoucher = document.getElementById('btnApplyCheckoutVoucher');
+  const checkoutVoucherNotice = document.getElementById('checkoutVoucherNotice');
+  const checkoutVoucherCodeText = document.getElementById('checkoutVoucherCodeText');
+  const btnRemoveCheckoutVoucher = document.getElementById('btnRemoveCheckoutVoucher');
+
+  const shippingCfg = window.SEMBAKOKU_SHIPPING_CONFIG || {
+    storeName: 'Toko SembakoKu (Malang)',
+    storeLat: -7.979700,
+    storeLng: 112.630400,
+    ratePerBlock: 14000,
+    blockSizeKm: 2,
+    maxDistanceKm: 30
+  };
+
   let cartData = [];
+  let checkoutSubtotal = 0;
+  let selectedLat = Number(shippingCfg.storeLat);
+  let selectedLng = Number(shippingCfg.storeLng);
+  let currentShippingDistanceKm = 0;
+  let currentShippingFee = Number(shippingCfg.ratePerBlock) || 14000;
+  let isShippingOutOfRange = false;
+
+  function haversineDistanceKm(lat1, lng1, lat2, lng2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371.0;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2
+      + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * (Math.sin(dLng / 2) ** 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c * 100) / 100;
+  }
+
+  function calculateDynamicShippingFee(distanceKm) {
+    const roundedKm = Math.round(Math.max(0, distanceKm) * 100) / 100;
+    const blockKm = Math.max(0.1, Number(shippingCfg.blockSizeKm) || 2);
+    const rate = Number(shippingCfg.ratePerBlock) || 14000;
+    const blocks = Math.max(1, Math.ceil(roundedKm / blockKm));
+    return blocks * rate;
+  }
+
+  function updateCheckoutSummaryWithVoucher(subtotal) {
+    const shipping = currentShippingFee;
+    let discount = 0;
+    let storedVoucher = null;
+
+    try {
+      const vStr = sessionStorage.getItem('sembakoku_voucher');
+      if (vStr) storedVoucher = JSON.parse(vStr);
+    } catch(e) {}
+
+    if (storedVoucher && subtotal > 0) {
+      if (subtotal >= (storedVoucher.min_spend || 0)) {
+        if (storedVoucher.discount_type === 'percent') {
+          discount = (subtotal * parseFloat(storedVoucher.discount_value)) / 100;
+          if (storedVoucher.max_discount && discount > parseFloat(storedVoucher.max_discount)) {
+            discount = parseFloat(storedVoucher.max_discount);
+          }
+        } else {
+          discount = Math.min(parseFloat(storedVoucher.discount_value || storedVoucher.discount_amount), subtotal);
+        }
+        discount = Math.round(discount);
+
+        if (rowCheckoutDiscount) {
+          rowCheckoutDiscount.style.display = 'flex';
+          if (checkoutDiscount) checkoutDiscount.textContent = '-' + formatRupiah(discount);
+        }
+        if (checkoutVoucherNotice) {
+          checkoutVoucherNotice.style.display = 'flex';
+          if (checkoutVoucherCodeText) checkoutVoucherCodeText.textContent = storedVoucher.code;
+        }
+        if (checkoutVoucherInput) checkoutVoucherInput.value = storedVoucher.code;
+      } else {
+        sessionStorage.removeItem('sembakoku_voucher');
+        if (rowCheckoutDiscount) rowCheckoutDiscount.style.display = 'none';
+        if (checkoutVoucherNotice) checkoutVoucherNotice.style.display = 'none';
+        showToast(`Promo ${storedVoucher.code} tidak dapat digunakan karena minimal belanja ${formatRupiah(storedVoucher.min_spend)} belum terpenuhi.`, 'error');
+      }
+    } else {
+      if (rowCheckoutDiscount) rowCheckoutDiscount.style.display = 'none';
+      if (checkoutVoucherNotice) checkoutVoucherNotice.style.display = 'none';
+    }
+
+    const finalTotal = Math.max(0, subtotal - discount + shipping);
+    if (shippingLabelEl) {
+      const distFormatted = currentShippingDistanceKm.toLocaleString('id-ID', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 2
+      });
+      shippingLabelEl.textContent = `Ongkos Kirim (${distFormatted} km)`;
+    }
+    if (shippingEl) shippingEl.textContent = formatRupiah(shipping);
+    if (totalEl) totalEl.textContent = formatRupiah(finalTotal);
+  }
+
+  function initCheckoutShippingMap() {
+    const mapContainer = document.getElementById('shippingMap');
+    if (!mapContainer) return;
+
+    const latInput = document.getElementById('shippingLat');
+    const lngInput = document.getElementById('shippingLng');
+    const distInput = document.getElementById('shippingDistanceKm');
+    const distTextEl = document.getElementById('shippingDistanceText');
+    const feePreviewEl = document.getElementById('shippingFeePreview');
+    const distAlertEl = document.getElementById('shippingDistanceAlert');
+    const distBarEl = document.getElementById('shippingDistanceInfo');
+    const btnGeo = document.getElementById('btnUseMyLocation');
+    const searchInput = document.getElementById('mapSearchInput');
+    const btnSearch = document.getElementById('btnMapSearch');
+    const searchResultsEl = document.getElementById('mapSearchResults');
+    const submitBtn = addressForm ? addressForm.querySelector('button[type="submit"]') : null;
+
+    let map = null;
+    let customerMarker = null;
+    let routeLine = null;
+
+    function applyCoordinates(lat, lng, panMap = true) {
+      selectedLat = Number(lat);
+      selectedLng = Number(lng);
+      currentShippingDistanceKm = haversineDistanceKm(
+        Number(shippingCfg.storeLat),
+        Number(shippingCfg.storeLng),
+        selectedLat,
+        selectedLng
+      );
+      currentShippingFee = calculateDynamicShippingFee(currentShippingDistanceKm);
+      isShippingOutOfRange = currentShippingDistanceKm > Number(shippingCfg.maxDistanceKm || 30);
+
+      if (latInput) latInput.value = selectedLat.toFixed(7);
+      if (lngInput) lngInput.value = selectedLng.toFixed(7);
+      if (distInput) distInput.value = currentShippingDistanceKm.toFixed(2);
+
+      const distFormatted = currentShippingDistanceKm.toLocaleString('id-ID', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      if (distTextEl) distTextEl.textContent = `${distFormatted} km`;
+      if (feePreviewEl) {
+        feePreviewEl.textContent = isShippingOutOfRange
+          ? 'Di luar jangkauan'
+          : `${formatRupiah(currentShippingFee)} (Rp${Number(shippingCfg.ratePerBlock).toLocaleString('id-ID')} / ${shippingCfg.blockSizeKm} km)`;
+      }
+
+      if (distBarEl) {
+        distBarEl.style.background = isShippingOutOfRange ? '#fef2f2' : '#f0fdf4';
+        distBarEl.style.borderColor = isShippingOutOfRange ? '#fecaca' : '#bbf7d0';
+      }
+
+      if (distAlertEl) {
+        if (isShippingOutOfRange) {
+          distAlertEl.style.display = 'block';
+          distAlertEl.textContent = `Jarak ${distFormatted} km melebihi batas maksimal pengiriman lokal (${shippingCfg.maxDistanceKm} km). Silakan pilih lokasi lebih dekat.`;
+        } else {
+          distAlertEl.style.display = 'none';
+        }
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = isShippingOutOfRange;
+      }
+
+      if (customerMarker) {
+        customerMarker.setLatLng([selectedLat, selectedLng]);
+      }
+      if (routeLine) {
+        routeLine.setLatLngs([
+          [Number(shippingCfg.storeLat), Number(shippingCfg.storeLng)],
+          [selectedLat, selectedLng]
+        ]);
+      }
+      if (map && panMap) {
+        map.panTo([selectedLat, selectedLng]);
+      }
+
+      updateCheckoutSummaryWithVoucher(checkoutSubtotal);
+    }
+
+    if (typeof L !== 'undefined') {
+      const storeCoords = [Number(shippingCfg.storeLat), Number(shippingCfg.storeLng)];
+      map = L.map(mapContainer).setView(storeCoords, 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      }).addTo(map);
+
+      // Delivery radius indicator
+      L.circle(storeCoords, {
+        radius: Number(shippingCfg.maxDistanceKm || 30) * 1000,
+        color: '#2e7d32',
+        weight: 1.5,
+        dashArray: '6, 6',
+        fillColor: '#86efac',
+        fillOpacity: 0.06
+      }).addTo(map);
+
+      // Store origin marker
+      L.circleMarker(storeCoords, {
+        radius: 8,
+        color: '#14532d',
+        weight: 2.5,
+        fillColor: '#22c55e',
+        fillOpacity: 1
+      }).addTo(map).bindPopup(`<strong>${shippingCfg.storeName}</strong><br>Titik asal pengiriman`);
+
+      // Route line & draggable customer marker
+      routeLine = L.polyline([storeCoords, storeCoords], {
+        color: '#16a34a',
+        weight: 2.5,
+        dashArray: '6, 6'
+      }).addTo(map);
+
+      customerMarker = L.marker(storeCoords, { draggable: true }).addTo(map);
+      customerMarker.bindPopup('Lokasi tujuan pengiriman (geser atau klik peta)').openPopup();
+
+      customerMarker.on('dragend', function (e) {
+        const pos = e.target.getLatLng();
+        applyCoordinates(pos.lat, pos.lng, false);
+      });
+
+      map.on('click', function (e) {
+        applyCoordinates(e.latlng.lat, e.latlng.lng, false);
+      });
+    }
+
+    // Initialize default coordinates & summary immediately
+    applyCoordinates(selectedLat, selectedLng, false);
+
+    // Browser Geolocation ("Gunakan Lokasi Saya")
+    if (btnGeo) {
+      btnGeo.addEventListener('click', function () {
+        if (!navigator.geolocation) {
+          showToast('Browser Anda tidak mendukung fitur geolokasi.', 'error');
+          return;
+        }
+        const origHtml = btnGeo.innerHTML;
+        btnGeo.disabled = true;
+        btnGeo.textContent = 'Mencari lokasi...';
+
+        navigator.geolocation.getCurrentPosition(
+          async function (pos) {
+            const { latitude, longitude } = pos.coords;
+            applyCoordinates(latitude, longitude, true);
+            if (map) map.setView([latitude, longitude], 15);
+            try {
+              const revRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+              const revData = await revRes.json();
+              if (revData && revData.display_name) {
+                const addrEl = document.getElementById('checkoutAddress');
+                if (addrEl && !addrEl.value.trim()) {
+                  addrEl.value = revData.display_name;
+                }
+              }
+            } catch (e) {}
+            showToast('Lokasi Anda berhasil diterapkan di peta.');
+            btnGeo.disabled = false;
+            btnGeo.innerHTML = origHtml;
+          },
+          function () {
+            showToast('Tidak dapat mengakses lokasi Anda. Pastikan izin lokasi diaktifkan.', 'error');
+            btnGeo.disabled = false;
+            btnGeo.innerHTML = origHtml;
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+    }
+
+    // Address search via OpenStreetMap Nominatim
+    async function runAddressSearch() {
+      const q = searchInput ? searchInput.value.trim() : '';
+      if (!q) {
+        showToast('Masukkan nama alamat atau kota untuk dicari.', 'error');
+        return;
+      }
+
+      if (btnSearch) {
+        btnSearch.disabled = true;
+        btnSearch.textContent = 'Mencari...';
+      }
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=id&limit=5&q=${encodeURIComponent(q)}`;
+        const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        const results = await resp.json();
+
+        if (!Array.isArray(results) || results.length === 0) {
+          if (searchResultsEl) searchResultsEl.style.display = 'none';
+          showToast('Alamat tidak ditemukan. Coba kata kunci yang lebih spesifik.', 'error');
+          return;
+        }
+
+        if (searchResultsEl) {
+          searchResultsEl.innerHTML = results.map(function (item, idx) {
+            return `<button type="button" class="shipping-search-item" data-idx="${idx}">${item.display_name}</button>`;
+          }).join('');
+          searchResultsEl.style.display = 'block';
+
+          searchResultsEl.querySelectorAll('.shipping-search-item').forEach(function (btnItem) {
+            btnItem.addEventListener('click', function () {
+              const picked = results[parseInt(btnItem.getAttribute('data-idx'), 10)];
+              if (!picked) return;
+              const lat = parseFloat(picked.lat);
+              const lng = parseFloat(picked.lon);
+              applyCoordinates(lat, lng, true);
+              if (map) map.setView([lat, lng], 15);
+              if (searchInput) searchInput.value = picked.display_name;
+              const addrEl = document.getElementById('checkoutAddress');
+              if (addrEl && !addrEl.value.trim()) addrEl.value = picked.display_name;
+              searchResultsEl.style.display = 'none';
+            });
+          });
+        }
+
+        // Automatically move pin to top result
+        const top = results[0];
+        applyCoordinates(parseFloat(top.lat), parseFloat(top.lon), true);
+        if (map) map.setView([parseFloat(top.lat), parseFloat(top.lon)], 14);
+      } catch (err) {
+        showToast('Gagal mencari alamat. Periksa koneksi internet Anda.', 'error');
+      } finally {
+        if (btnSearch) {
+          btnSearch.disabled = false;
+          btnSearch.textContent = 'Cari Alamat';
+        }
+      }
+    }
+
+    if (btnSearch) {
+      btnSearch.addEventListener('click', runAddressSearch);
+    }
+    if (searchInput) {
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runAddressSearch();
+        }
+      });
+    }
+    document.addEventListener('click', function (e) {
+      if (searchResultsEl && !e.target.closest('.shipping-search-wrap')) {
+        searchResultsEl.style.display = 'none';
+      }
+    });
+  }
+
+  initCheckoutShippingMap();
+
+  // Handle Apply Voucher Button on Checkout
+  if (btnApplyCheckoutVoucher) {
+    btnApplyCheckoutVoucher.addEventListener('click', async function () {
+      const code = checkoutVoucherInput ? checkoutVoucherInput.value.trim().toUpperCase() : '';
+      if (!code) {
+        showToast('Masukkan kode promo terlebih dahulu.', 'error');
+        return;
+      }
+
+      btnApplyCheckoutVoucher.disabled = true;
+      btnApplyCheckoutVoucher.textContent = 'Memeriksa...';
+
+      try {
+        const res = await window.apiFetch('/vouchers/apply', {
+          method: 'POST',
+          body: JSON.stringify({ code: code, subtotal: checkoutSubtotal })
+        });
+
+        if (res.status === 'success') {
+          sessionStorage.setItem('sembakoku_voucher', JSON.stringify(res.data));
+          showToast(res.message || 'Kode promo berhasil digunakan!');
+          updateCheckoutSummaryWithVoucher(checkoutSubtotal);
+        }
+      } catch (err) {
+        showToast(err.message || 'Kode promo tidak valid.', 'error');
+      } finally {
+        btnApplyCheckoutVoucher.disabled = false;
+        btnApplyCheckoutVoucher.textContent = 'Gunakan';
+      }
+    });
+  }
+
+  // Handle Remove Voucher Button on Checkout
+  if (btnRemoveCheckoutVoucher) {
+    btnRemoveCheckoutVoucher.addEventListener('click', function () {
+      sessionStorage.removeItem('sembakoku_voucher');
+      if (checkoutVoucherInput) checkoutVoucherInput.value = '';
+      showToast('Kode promo berhasil dihapus.');
+      updateCheckoutSummaryWithVoucher(checkoutSubtotal);
+    });
+  }
 
   // If on checkout page (determined by existence of itemsContainer)
   if (itemsContainer) {
@@ -44,9 +436,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
       itemsContainer.innerHTML = html;
 
-      const shipping = 10000;
-      if (shippingEl) shippingEl.textContent = formatRupiah(shipping);
-      if (totalEl) totalEl.textContent = formatRupiah(subtotal + shipping);
+      checkoutSubtotal = subtotal;
+      updateCheckoutSummaryWithVoucher(subtotal);
     } catch(e) {
       if(e.status === 401) window.location.href = '/login';
     }
@@ -79,6 +470,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         window.location.href = '/login?redirect=' + encodeURIComponent('/checkout') + '&notice=' + encodeURIComponent('Silakan login terlebih dahulu untuk melakukan checkout.');
         return;
       }
+
+      if (isShippingOutOfRange) {
+        showToast(`Jarak pengiriman (${currentShippingDistanceKm} km) melebihi batas maksimal ${shippingCfg.maxDistanceKm} km.`, 'error');
+        return;
+      }
       
       // Get all input values
       const nameInput = addressForm.querySelector('input[name="name"]');
@@ -91,7 +487,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       const name = nameInput ? nameInput.value.trim() : '';
       const phone = phoneInput ? phoneInput.value.trim() : '';
       const address = addressInput ? addressInput.value.trim() : '';
-      const city = cityInput && cityInput.value.trim() ? cityInput.value.trim() : 'Jakarta Selatan';
+      const city = cityInput && cityInput.value.trim() ? cityInput.value.trim() : 'Malang';
       const postal_code = postalCodeInput ? postalCodeInput.value.trim() : '';
       const notes = notesInput ? notesInput.value.trim() : '';
       
@@ -111,6 +507,18 @@ document.addEventListener('DOMContentLoaded', async function () {
           btn.textContent = 'Memproses...';
       }
 
+      let appliedVoucherCode = null;
+      try {
+        const vStr = sessionStorage.getItem('sembakoku_voucher');
+        if (vStr) {
+          const vObj = JSON.parse(vStr);
+          if (vObj && vObj.code) appliedVoucherCode = vObj.code;
+        }
+      } catch(e) {}
+      if (!appliedVoucherCode && checkoutVoucherInput && checkoutVoucherInput.value.trim()) {
+        appliedVoucherCode = checkoutVoucherInput.value.trim().toUpperCase();
+      }
+
       try {
           const res = await window.apiFetch('/checkout', {
               method: 'POST',
@@ -122,11 +530,16 @@ document.addEventListener('DOMContentLoaded', async function () {
                   postal_code: postal_code,
                   payment_method: paymentMethod,
                   bank_sub: bankSub,
-                  notes: notes
+                  notes: notes,
+                  voucher_code: appliedVoucherCode,
+                  shipping_lat: selectedLat,
+                  shipping_lng: selectedLng,
+                  shipping_distance_km: currentShippingDistanceKm
               })
           });
 
           if (res.status === 'success') {
+              sessionStorage.removeItem('sembakoku_voucher');
               // Simpan ID pesanan di recent orders untuk akses tamu di riwayat pesanan
               try {
                   let recent = JSON.parse(localStorage.getItem('sembakoku_recent_orders') || '[]');
@@ -356,55 +769,6 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (btnCheckStatus) btnCheckStatus.style.display = 'block';
             const normalBtns = document.getElementById('normalActionButtons');
             if (normalBtns) normalBtns.style.display = 'flex';
-        }
-
-        // Handle upload receipt
-        const uploadForm = document.getElementById('formUploadResi');
-        const fileInput = document.getElementById('uploadFile');
-        const btnBayarTop = document.getElementById('btnBayarTop');
-        
-        if (uploadForm && fileInput) {
-            uploadForm.onsubmit = null;
-            uploadForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                if(!fileInput.files[0]) {
-                    showToast('Pilih file bukti terlebih dahulu', 'error');
-                    return;
-                }
-                const btnSubmit = uploadForm.querySelector('button[type="submit"]');
-                const origText = btnSubmit.textContent;
-                if(btnSubmit) {
-                    btnSubmit.disabled = true;
-                    btnSubmit.textContent = 'Mengunggah...';
-                }
-
-                const formData = new FormData();
-                formData.append('receipt', fileInput.files[0]);
-
-                try {
-                    const uploadRes = await window.apiFetch(`/orders/${order.id}/receipt`, {
-                        method: 'POST',
-                        body: formData
-                    });
-                    
-                    showToast('Bukti transfer berhasil diunggah!');
-                    setTimeout(() => {
-                        window.location.href = '/riwayat-pesanan';
-                    }, 2000);
-                } catch(uploadErr) {
-                    showToast(uploadErr.message || 'Gagal mengunggah bukti', 'error');
-                    if(btnSubmit) {
-                        btnSubmit.disabled = false;
-                        btnSubmit.textContent = origText;
-                    }
-                }
-            });
-        }
-        
-        if(btnBayarTop) {
-            btnBayarTop.addEventListener('click', () => {
-                document.getElementById('uploadContainer').scrollIntoView({ behavior: 'smooth' });
-            });
         }
 
     } catch(e) {

@@ -107,6 +107,9 @@ document.addEventListener('DOMContentLoaded', () => {
       card.innerHTML = `
         <div class="product-thumb">
           <img src="${imageUrl}" alt="${p.name}" style="width:100%;aspect-ratio:1/1;object-fit:contain;" loading="lazy">
+          <button class="wish-btn" data-product-id="${p.id}" aria-label="Favorit" title="Tambah ke Favorit" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+          </button>
           ${promoBadge}
         </div>
         <div class="product-body">
@@ -125,6 +128,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (resultCount) resultCount.textContent = `Menampilkan ${products.length} produk`;
+
+    if (window.initWishlistButtons) {
+      window.initWishlistButtons();
+    }
 
     // Attach Add to Cart event
     document.querySelectorAll('.add-cart-btn').forEach(btn => {

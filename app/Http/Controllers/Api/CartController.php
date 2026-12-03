@@ -37,7 +37,8 @@ class CartController extends Controller
     {
         $cart->load(['items.product.category']);
 
-        $shippingFee = 10000;
+        $baseRate = (int) config('shipping.rate_per_block', 14000);
+        $blockKm = (float) config('shipping.block_size_km', 2);
         $subtotal = 0;
         $items = [];
 
@@ -68,7 +69,7 @@ class CartController extends Controller
             ];
         }
 
-        $total = $subtotal > 0 ? $subtotal + $shippingFee : 0;
+        $total = $subtotal;
 
         return [
             'cart_id'            => $cart->id,
@@ -76,12 +77,14 @@ class CartController extends Controller
             'items_count'        => count($items),
             'total_qty'          => (int) array_sum(array_column($items, 'qty')),
             'subtotal'           => (float) $subtotal,
-            'shipping'           => (float) ($subtotal > 0 ? $shippingFee : 0),
-            'shipping_fee'       => (float) ($subtotal > 0 ? $shippingFee : 0),
+            'shipping'           => null,
+            'shipping_fee'       => null,
+            'shipping_base_rate' => $baseRate,
+            'shipping_note'      => 'Dihitung sesuai jarak saat checkout (mulai Rp' . number_format($baseRate, 0, ',', '.') . ' / ' . $blockKm . ' km)',
             'total'              => (float) $total,
             'grand_total'        => (float) $total,
             'formatted_subtotal' => 'Rp' . number_format($subtotal, 0, ',', '.'),
-            'formatted_shipping' => 'Rp' . number_format($subtotal > 0 ? $shippingFee : 0, 0, ',', '.'),
+            'formatted_shipping' => 'Dihitung saat checkout',
             'formatted_total'    => 'Rp' . number_format($total, 0, ',', '.'),
         ];
     }

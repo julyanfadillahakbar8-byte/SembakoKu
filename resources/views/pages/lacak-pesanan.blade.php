@@ -6,6 +6,94 @@
   <link rel="stylesheet" href="{{ asset('css/profil.css') }}">
   <link rel="stylesheet" href="{{ asset('css/riwayat.css') }}">
   <link rel="stylesheet" href="{{ asset('css/tracking.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    .simulator-card {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+    .simulator-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .simulator-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ecfdf5;
+      color: #166534;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid #bbf7d0;
+    }
+    .simulator-pulse {
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: simPulse 1.6s infinite;
+    }
+    @keyframes simPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .custom-courier-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #16a34a;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .custom-warehouse-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      font-size: 16px;
+      line-height: 1;
+    }
+    .custom-home-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #ea580c;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      font-size: 16px;
+      line-height: 1;
+    }
+    .speed-btn.active {
+      background: var(--primary-green) !important;
+      color: #ffffff !important;
+    }
+  </style>
 @endsection
 
 @section('content')
@@ -104,6 +192,64 @@
       </div>
     </div>
 
+    <!-- 3. INTERACTIVE LIVE MAP & TRACKING SIMULATOR -->
+    <div class="simulator-card" id="trackingSimulatorCard">
+      <div class="simulator-header">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <h3 style="margin:0;font-size:1.15rem;font-weight:800;color:var(--dark-green);">
+              Live Map &amp; Tracking Simulator
+            </h3>
+            <span class="simulator-badge">
+              <span class="simulator-pulse"></span>
+              GPS Simulator Aktif
+            </span>
+          </div>
+          <p style="margin:0;font-size:0.84rem;color:#64748b;">
+            Simulasi pelacakan pergerakan kurir motor SembakoExpress dari toko/gudang menuju alamat penerima secara real-time.
+          </p>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="speed-selector" style="display:inline-flex;background:#f1f5f9;border-radius:8px;padding:3px;border:1px solid #cbd5e1;">
+            <button type="button" class="speed-btn active" data-speed="1" style="border:none;background:transparent;padding:4px 10px;font-size:0.75rem;font-weight:700;border-radius:6px;cursor:pointer;">1x</button>
+            <button type="button" class="speed-btn" data-speed="2" style="border:none;background:transparent;padding:4px 10px;font-size:0.75rem;font-weight:700;border-radius:6px;cursor:pointer;">2x</button>
+            <button type="button" class="speed-btn" data-speed="4" style="border:none;background:transparent;padding:4px 10px;font-size:0.75rem;font-weight:700;border-radius:6px;cursor:pointer;">4x</button>
+          </div>
+          <button type="button" id="btnStartSim" class="btn btn--primary btn--sm" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:7px 16px;box-shadow:0 3px 10px rgba(22,163,74,0.3);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span id="btnStartSimText">Mulai Simulasi</span>
+          </button>
+          <button type="button" id="btnResetSim" class="btn btn--outline btn--sm" style="padding:7px 12px;">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Container Peta Leaflet -->
+      <div id="trackingMap" style="height:320px;width:100%;border-radius:12px;border:1.5px solid #cbd5e1;overflow:hidden;position:relative;background:#f1f5f9;"></div>
+
+      <!-- Telemetri Real-time Simulator -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-top:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;font-size:0.83rem;">
+        <div>
+          <div style="color:#64748b;font-size:0.75rem;font-weight:600;">Status Perjalanan:</div>
+          <strong id="simStatusText" style="color:var(--dark-green);display:block;margin-top:2px;">Siap memulai perjalanan</strong>
+        </div>
+        <div>
+          <div style="color:#64748b;font-size:0.75rem;font-weight:600;">Jarak Tersisa:</div>
+          <strong id="simDistanceText" style="color:#0f172a;display:block;margin-top:2px;">~3.8 km</strong>
+        </div>
+        <div>
+          <div style="color:#64748b;font-size:0.75rem;font-weight:600;">Kecepatan Armada:</div>
+          <strong id="simSpeedText" style="color:#0f172a;display:block;margin-top:2px;">0 km/jam</strong>
+        </div>
+        <div>
+          <div style="color:#64748b;font-size:0.75rem;font-weight:600;">Estimasi Waktu Tiba:</div>
+          <strong id="simEtaText" style="color:#16a34a;display:block;margin-top:2px;">~12 menit</strong>
+        </div>
+      </div>
+    </div>
+
     <!-- 4. KARTU INFORMASI KURIR PENGANTAR -->
     <div class="tracking-courier-card">
       <div class="courier-info-left">
@@ -141,17 +287,17 @@
 
       <!-- BUKTI PENGIRIMAN (PROOF OF DELIVERY - POD) -->
       <div class="pod-box" id="trackingPodBox" style="display:none;">
-        <div class="pod-image-wrap" onclick="window.open(this.querySelector('img').src, '_blank')">
-          <img src="https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&auto=format&fit=crop&q=80" alt="Bukti Penerimaan Paket POD">
-          <div class="pod-watermark">24/08/2026 14:05</div>
+        <div class="pod-image-wrap" onclick="window.open(this.querySelector('img').src, '_blank')" style="background:#ffffff;border:1px solid #e2e8f0;">
+          <img id="trackingPodImage" src="{{ asset('images/logo.png') }}" alt="Foto Paket Pesanan" style="object-fit:contain;padding:4px;">
+          <div class="pod-watermark" id="trackingPodWatermark">-</div>
         </div>
         <div>
-          <div class="pod-info-title">
+          <div class="pod-info-title" id="trackingPodTitle">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Bukti Foto Pengiriman (POD Diterima)
+            <span>Bukti Penerimaan Paket</span>
           </div>
-          <div class="pod-info-desc">
-            Foto serah terima paket sembako di teras rumah penerima oleh Kurir Budi Santoso. Penerima: <strong>Dewi Anggraini (Yang bersangkutan)</strong>.
+          <div class="pod-info-desc" id="trackingPodDesc">
+            Paket pesanan sembako Anda telah diserahkan oleh kurir.
           </div>
         </div>
       </div>
@@ -161,7 +307,7 @@
     <div class="tracking-order-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 style="margin:0; font-size:1.05rem;">Alamat &amp; Rincian Paket</h3>
-        <span style="font-size:0.8rem; color:#64748b;" id="trackingAddress">Jl. Melati No. 21, Kebayoran Baru, Jakarta Selatan</span>
+        <span style="font-size:0.8rem; color:#64748b;" id="trackingAddress">Jl. Soekarno Hatta No. 21, Lowokwaru, Kota Malang</span>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding:10px 14px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; font-size:0.84rem; flex-wrap:wrap; gap:8px;">
@@ -192,7 +338,7 @@
       </div>
       <div style="margin-top:6px; display:flex; justify-content:space-between; font-size:0.86rem; color:#64748b;">
         <span>Ongkos Kirim (SembakoExpress)</span>
-        <strong id="trackingShipping" style="color:#1e293b;">Rp10.000</strong>
+        <strong id="trackingShipping" style="color:#1e293b;">Rp14.000</strong>
       </div>
       <div style="margin-top:8px; padding-top:10px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; font-size:1.05rem; font-weight:800; color:var(--dark-green);">
         <span>Total Pesanan</span>
@@ -218,5 +364,16 @@
 @endsection
 
 @section('scripts')
-  <script src="{{ asset('js/tracking.js') }}"></script>
+  @php
+    $trackingShippingConfig = [
+      'storeName' => config('shipping.store_name'),
+      'storeLat'  => (float) config('shipping.store_lat'),
+      'storeLng'  => (float) config('shipping.store_lng'),
+    ];
+  @endphp
+  <script>
+    window.SEMBAKOKU_SHIPPING_CONFIG = @json($trackingShippingConfig);
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{{ asset('js/tracking.js') }}?v={{ file_exists(public_path('js/tracking.js')) ? filemtime(public_path('js/tracking.js')) : '1.0' }}"></script>
 @endsection

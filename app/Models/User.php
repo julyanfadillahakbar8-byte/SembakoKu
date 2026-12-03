@@ -30,6 +30,10 @@ class User extends Authenticatable
         'phone',
         'address',
         'role',
+        'notif_order',
+        'notif_promo',
+        'notif_reminder',
+        'notif_wa_email',
     ];
 
     /**
@@ -52,6 +56,10 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notif_order' => 'boolean',
+            'notif_promo' => 'boolean',
+            'notif_reminder' => 'boolean',
+            'notif_wa_email' => 'boolean',
         ];
     }
 
@@ -77,5 +85,21 @@ class User extends Authenticatable
     public function cart(): HasOne
     {
         return $this->hasOne(Cart::class);
+    }
+
+    /**
+     * Wishlist relationship
+     */
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    /**
+     * Notifications relationship
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class);
     }
 }

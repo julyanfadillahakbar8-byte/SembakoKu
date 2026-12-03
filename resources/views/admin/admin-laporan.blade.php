@@ -41,14 +41,41 @@
       <div class="admin-profile-chip"><div class="avatar">AD</div><div><div class="name">Admin Toko</div><div class="role">Administrator</div></div></div>
     </div>
 
-    <div class="filter-bar">
+    <div class="filter-bar" style="background:#fff; padding:12px 18px; border-radius:12px; border:1px solid var(--border); display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
       <div class="pill-tabs">
-        <button class="pill-tab active">Hari</button>
-        <button class="pill-tab">Minggu</button>
-        <button class="pill-tab">Bulan</button>
-        <button class="pill-tab">Tahun</button>
+        <button type="button" class="pill-tab" data-period="day">Hari</button>
+        <button type="button" class="pill-tab" data-period="week">Minggu</button>
+        <button type="button" class="pill-tab active" data-period="month">Bulan</button>
+        <button type="button" class="pill-tab" data-period="year">Tahun</button>
       </div>
-      <button class="btn btn--outline btn--sm" style="margin-left:auto;">⬇ Unduh Laporan</button>
+
+      <div style="display:inline-flex; align-items:center; gap:8px; border-left:1px solid #e2e8f0; padding-left:12px; flex-wrap:wrap;">
+        <label for="filterStartDate" style="font-size:0.82rem; font-weight:600; color:#64748b; white-space:nowrap;">Dari:</label>
+        <input type="date" id="filterStartDate" title="Pilih tanggal mulai" style="padding:6px 10px; font-size:0.85rem; border:1px solid var(--border); border-radius:6px;">
+        
+        <label for="filterEndDate" style="font-size:0.82rem; font-weight:600; color:#64748b; white-space:nowrap;">Sampai:</label>
+        <input type="date" id="filterEndDate" title="Pilih tanggal akhir" style="padding:6px 10px; font-size:0.85rem; border:1px solid var(--border); border-radius:6px;">
+        
+        <button type="button" class="btn btn--primary btn--sm" id="btnApplyDateFilter" style="padding:7px 14px; font-size:0.85rem; display:inline-flex; align-items:center; gap:4px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Filter Tanggal
+        </button>
+
+        <button type="button" class="btn btn--ghost btn--sm" id="btnResetDateFilter" style="display:none; padding:7px 12px; font-size:0.85rem; border:1px solid #cbd5e1;" title="Hapus filter tanggal">
+          Reset
+        </button>
+      </div>
+
+      <button type="button" class="btn btn--primary btn--sm" id="btnDownloadReport" style="margin-left:auto; display:inline-flex; align-items:center; gap:6px; background:#16a34a; border-color:#16a34a; color:#fff; font-weight:600; padding:8px 16px; border-radius:8px; cursor:pointer;" title="Unduh laporan penjualan format PDF">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Unduh Laporan (PDF)</span>
+      </button>
+    </div>
+
+    <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between;">
+      <span style="font-size:0.85rem; color:#64748b;">
+        Menampilkan data periode: <strong id="reportPeriodBadge" style="color:#166534; background:#dcfce7; border:1px solid #86efac; padding:3px 10px; border-radius:6px; font-size:0.82rem;">Memuat...</strong>
+      </span>
     </div>
 
     <div class="summary-grid">
@@ -90,13 +117,46 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
         function formatRupiah(num) { return 'Rp' + Number(num || 0).toLocaleString('id-ID'); }
-        const tabs = document.querySelectorAll('.pill-tab');
-        const periodMap = { 'Hari': 'day', 'Minggu': 'week', 'Bulan': 'month', 'Tahun': 'year' };
 
-        async function loadReport(period = 'month') {
+        const tabs = document.querySelectorAll('.pill-tab');
+        const startDateInput = document.getElementById('filterStartDate');
+        const endDateInput = document.getElementById('filterEndDate');
+        const btnApplyDate = document.getElementById('btnApplyDateFilter');
+        const btnResetDate = document.getElementById('btnResetDateFilter');
+        const periodBadge = document.getElementById('reportPeriodBadge');
+        const btnDownload = document.getElementById('btnDownloadReport');
+
+        let currentFilter = {
+            period: 'month',
+            startDate: '',
+            endDate: ''
+        };
+
+        function getQueryParams() {
+            const params = new URLSearchParams();
+            if (currentFilter.startDate && currentFilter.endDate) {
+                params.append('start_date', currentFilter.startDate);
+                params.append('end_date', currentFilter.endDate);
+            } else if (currentFilter.startDate) {
+                params.append('start_date', currentFilter.startDate);
+            } else if (currentFilter.endDate) {
+                params.append('end_date', currentFilter.endDate);
+            } else {
+                params.append('period', currentFilter.period || 'month');
+            }
+            return params;
+        }
+
+        async function loadReport() {
             try {
-                const res = await window.apiFetch('/admin/reports?period=' + period);
+                const params = getQueryParams();
+                const res = await window.apiFetch('/admin/reports?' + params.toString());
                 const data = res.data;
+
+                // Update Period Badge
+                if (periodBadge) {
+                    periodBadge.textContent = data.period_label || 'Semua Periode';
+                }
 
                 // Update summary cards
                 const cards = document.querySelectorAll('.summary-grid .summary-card .value');
@@ -128,19 +188,164 @@
                 }
             } catch(e) {
                 console.error('Failed to load report:', e);
+                if (typeof showToast === 'function') {
+                    showToast('Gagal memuat data laporan penjualan', 'error');
+                }
             }
         }
 
+        // 1. Tab Periode Click (Hari / Minggu / Bulan / Tahun)
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
                 tabs.forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
-                const p = periodMap[tab.textContent.trim()] || 'month';
-                loadReport(p);
+
+                // Clear custom date inputs
+                if (startDateInput) startDateInput.value = '';
+                if (endDateInput) endDateInput.value = '';
+                if (btnResetDate) btnResetDate.style.display = 'none';
+
+                const p = tab.getAttribute('data-period') || 'month';
+                currentFilter = {
+                    period: p,
+                    startDate: '',
+                    endDate: ''
+                };
+                loadReport();
             });
         });
 
-        loadReport('month');
+        // 2. Filter Tanggal Custom Click
+        if (btnApplyDate) {
+            btnApplyDate.addEventListener('click', () => {
+                const start = startDateInput ? startDateInput.value : '';
+                const end = endDateInput ? endDateInput.value : '';
+
+                if (!start && !end) {
+                    if (typeof showToast === 'function') {
+                        showToast('Pilih minimal satu tanggal filter.', 'warning');
+                    } else {
+                        alert('Pilih minimal satu tanggal filter.');
+                    }
+                    return;
+                }
+
+                if (start && end && start > end) {
+                    if (typeof showToast === 'function') {
+                        showToast('Tanggal mulai tidak boleh lebih besar dari tanggal akhir.', 'error');
+                    } else {
+                        alert('Tanggal mulai tidak boleh lebih besar dari tanggal akhir.');
+                    }
+                    return;
+                }
+
+                // Deactivate pill tabs
+                tabs.forEach(t => t.classList.remove('active'));
+                if (btnResetDate) btnResetDate.style.display = 'inline-flex';
+
+                currentFilter = {
+                    period: 'custom',
+                    startDate: start,
+                    endDate: end
+                };
+                loadReport();
+            });
+        }
+
+        // 3. Reset Filter Tanggal
+        if (btnResetDate) {
+            btnResetDate.addEventListener('click', () => {
+                if (startDateInput) startDateInput.value = '';
+                if (endDateInput) endDateInput.value = '';
+                btnResetDate.style.display = 'none';
+
+                // Default back to "Bulan"
+                tabs.forEach(t => {
+                    if (t.getAttribute('data-period') === 'month') t.classList.add('active');
+                    else t.classList.remove('active');
+                });
+
+                currentFilter = {
+                    period: 'month',
+                    startDate: '',
+                    endDate: ''
+                };
+                loadReport();
+            });
+        }
+
+        // 4. Unduh Laporan PDF
+        if (btnDownload) {
+            btnDownload.addEventListener('click', async () => {
+                const origHtml = btnDownload.innerHTML;
+                btnDownload.disabled = true;
+                btnDownload.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite;">
+                        <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+                        <path d="M12 2a10 10 0 0 1 10 10"></path>
+                    </svg>
+                    <span>Memproses PDF...</span>
+                `;
+
+                try {
+                    const token = localStorage.getItem('sembakoku_token');
+                    const params = getQueryParams();
+
+                    const response = await fetch('/api/admin/reports/export?' + params.toString(), {
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Accept': 'application/pdf'
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Gagal menghasilkan file PDF laporan penjualan.');
+                    }
+
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+
+                    // Extract filename from Content-Disposition header if available
+                    const disposition = response.headers.get('content-disposition') || '';
+                    let filename = '';
+                    if (disposition && disposition.indexOf('filename=') !== -1) {
+                        const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
+                        if (matches != null && matches[1]) {
+                            filename = matches[1].replace(/['"]/g, '');
+                        }
+                    }
+                    if (!filename) {
+                        const dateSlug = new Date().toISOString().slice(0, 10);
+                        filename = `laporan-penjualan-sembakoku-${currentFilter.period}-${dateSlug}.pdf`;
+                    }
+
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+
+                    if (typeof showToast === 'function') {
+                        showToast('Laporan penjualan PDF berhasil diunduh!');
+                    }
+                } catch(err) {
+                    console.error('Download error:', err);
+                    if (typeof showToast === 'function') {
+                        showToast(err.message || 'Gagal mengunduh laporan PDF', 'error');
+                    } else {
+                        alert(err.message || 'Gagal mengunduh laporan PDF');
+                    }
+                } finally {
+                    btnDownload.disabled = false;
+                    btnDownload.innerHTML = origHtml;
+                }
+            });
+        }
+
+        // Initial Load
+        loadReport();
     });
   </script>
 @endsection

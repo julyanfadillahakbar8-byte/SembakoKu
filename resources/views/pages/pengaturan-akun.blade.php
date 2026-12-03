@@ -68,6 +68,121 @@
     input:checked + .slider:before {
       transform: translateX(20px);
     }
+    #formNotifikasi.notif-hydrating .slider,
+    #formNotifikasi.notif-hydrating .slider:before {
+      transition: none !important;
+    }
+    #formNotifikasi.notif-loading {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+    .notif-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .notif-history-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .notif-history-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .notif-history-title-wrap h3 {
+      margin: 0;
+    }
+    .notif-unread-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--light-green);
+      color: var(--dark-green);
+    }
+    .notif-unread-pill.is-zero {
+      background: #F1F5F9;
+      color: var(--text-gray);
+    }
+    .notif-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .notif-history-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: #FFFFFF;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .notif-history-item.is-unread {
+      background: var(--soft-green);
+      border-color: #BBF7D0;
+      cursor: pointer;
+    }
+    .notif-history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .notif-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .notif-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .notif-badge--order { background: #DCFCE7; color: #166534; }
+    .notif-badge--promo { background: #FEF3C7; color: #92400E; }
+    .notif-badge--reminder { background: #DBEAFE; color: #1E40AF; }
+    .notif-badge--wa_email { background: #EDE9FE; color: #5B21B6; }
+    .notif-badge--channel { background: #F1F5F9; color: #475569; }
+    .notif-badge--unread { background: #16A34A; color: #FFFFFF; }
+    .notif-badge--read { background: #E2E8F0; color: #475569; }
+    .notif-history-time {
+      font-size: 0.76rem;
+      color: var(--text-gray);
+    }
+    .notif-history-item h4 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin: 0 0 4px;
+    }
+    .notif-history-item p {
+      font-size: 0.85rem;
+      color: var(--text-gray);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .notif-history-empty {
+      text-align: center;
+      padding: 28px 16px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-gray);
+      font-size: 0.88rem;
+    }
   </style>
 @endsection
 
@@ -89,9 +204,10 @@
         <h3 id="sidebarName"></h3>
         <p id="sidebarEmail"></p>
         <nav class="profile-menu">
-          <a href="{{ url('/profil') }}" data-i18n="profileAsideTitle"> Profil Saya</a>
-          <a href="{{ url('/pengaturan-akun') }}" class="active"> Pengaturan Akun</a>
-          <a href="{{ url('/login') }}" class="logout" data-i18n="profileAsideLogout" onclick="localStorage.removeItem('sembakoku_role');"> Keluar</a>
+          <a href="{{ url('/profil') }}" data-i18n="profileAsideTitle">Profil Saya</a>
+          <a href="{{ url('/wishlist') }}" data-i18n="profileAsideWishlist">Wishlist Saya</a>
+          <a href="{{ url('/pengaturan-akun') }}" class="active" data-i18n="profileAsideSettings">Pengaturan Akun</a>
+          <a href="{{ url('/login') }}" class="logout" data-i18n="profileAsideLogout" onclick="localStorage.removeItem('sembakoku_token');localStorage.removeItem('sembakoku_user');localStorage.removeItem('sembakoku_role');sessionStorage.clear();">Keluar</a>
         </nav>
       </aside>
 
@@ -100,22 +216,22 @@
         <!-- 1. UBAH PASSWORD -->
         <div class="checkout-card">
           <h3 data-i18n="changePassTitle"> Ubah Password</h3>
-          <form data-demo-form="Password berhasil diperbarui" data-demo-form-i18n="passSavedToast">
+          <form id="formUbahPassword">
             <div class="form-grid">
               <div class="form-group full">
                 <label data-i18n="currentPassLabel">Password Saat Ini</label>
-                <input type="password" placeholder="••••••••" minlength="8" required data-i18n-placeholder="currentPassPlaceholder">
+                <input type="password" id="currentPassInput" name="current_password" placeholder="••••••••" minlength="8" required data-i18n-placeholder="currentPassPlaceholder">
               </div>
               <div class="form-group">
                 <label data-i18n="newPassLabel">Password Baru</label>
-                <input type="password" placeholder="Minimal 8 karakter" minlength="8" required data-i18n-placeholder="newPassPlaceholder">
+                <input type="password" id="newPassInput" name="password" placeholder="Minimal 8 karakter" minlength="8" required data-i18n-placeholder="newPassPlaceholder">
               </div>
               <div class="form-group">
                 <label data-i18n="confirmPassLabel">Konfirmasi Password Baru</label>
-                <input type="password" placeholder="Ulangi password baru" minlength="8" required data-i18n-placeholder="confirmPassPlaceholder">
+                <input type="password" id="confirmPassInput" name="password_confirmation" placeholder="Ulangi password baru" minlength="8" required data-i18n-placeholder="confirmPassPlaceholder">
               </div>
             </div>
-            <button type="submit" class="btn btn--outline" data-i18n="btnUpdatePass">Update Password</button>
+            <button type="submit" id="btnSubmitPass" class="btn btn--outline" data-i18n="btnUpdatePass">Update Password</button>
           </form>
         </div>
 
@@ -162,14 +278,14 @@
             Atur jenis pemberitahuan dan info pesanan yang ingin Anda terima.
           </p>
 
-          <form data-demo-form="Pengaturan notifikasi berhasil diperbarui">
+          <form id="formNotifikasi" class="notif-hydrating">
             <div class="notif-item">
               <div class="notif-text">
                 <h4>Status Pesanan &amp; Pengiriman</h4>
                 <p>Dapatkan pemberitahuan langsung saat pembayaran diterima, pesanan dikemas, dan kurir sedang menuju alamat Anda.</p>
               </div>
               <label class="switch">
-                <input type="checkbox" checked>
+                <input type="checkbox" id="notifOrder" name="notif_order">
                 <span class="slider"></span>
               </label>
             </div>
@@ -180,7 +296,7 @@
                 <p>Info voucher cashback, harga khusus sembako bulanan, dan penawaran kilat (flash sale).</p>
               </div>
               <label class="switch">
-                <input type="checkbox" checked>
+                <input type="checkbox" id="notifPromo" name="notif_promo">
                 <span class="slider"></span>
               </label>
             </div>
@@ -191,7 +307,7 @@
                 <p>Pengingat belanja rutin sesuai kebutuhan pokok harian dan estimasi habisnya beras atau minyak Anda.</p>
               </div>
               <label class="switch">
-                <input type="checkbox" checked>
+                <input type="checkbox" id="notifReminder" name="notif_reminder">
                 <span class="slider"></span>
               </label>
             </div>
@@ -202,13 +318,63 @@
                 <p>Kirimkan bukti transaksi, invoice digital, dan update nomor resi ke nomor WhatsApp dan email terdaftar.</p>
               </div>
               <label class="switch">
-                <input type="checkbox" checked>
+                <input type="checkbox" id="notifWaEmail" name="notif_wa_email">
                 <span class="slider"></span>
               </label>
             </div>
 
-            <button type="submit" class="btn btn--primary" style="margin-top: 18px;">Simpan Preferensi Notifikasi</button>
+            <div class="notif-actions-row">
+              <button type="submit" id="btnSubmitNotif" class="btn btn--primary">Simpan Preferensi Notifikasi</button>
+              <button type="button" id="btnTestNotif" class="btn btn--outline">Tes Notifikasi</button>
+            </div>
           </form>
+          <script>
+            (function () {
+              var form = document.getElementById('formNotifikasi');
+              if (!form) return;
+              try {
+                var cached = JSON.parse(localStorage.getItem('sembakoku_user') || 'null');
+                if (cached && typeof cached.notif_order !== 'undefined') {
+                  var map = {
+                    notifOrder: cached.notif_order,
+                    notifPromo: cached.notif_promo,
+                    notifReminder: cached.notif_reminder,
+                    notifWaEmail: cached.notif_wa_email
+                  };
+                  Object.keys(map).forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el && typeof map[id] !== 'undefined') {
+                      el.checked = Boolean(map[id]);
+                    }
+                  });
+                  requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                      form.classList.remove('notif-hydrating');
+                    });
+                  });
+                  return;
+                }
+              } catch (e) {}
+              form.classList.add('notif-loading');
+            })();
+          </script>
+        </div>
+
+        <!-- 4. RIWAYAT NOTIFIKASI -->
+        <div class="checkout-card" id="notifHistoryCard">
+          <div class="notif-history-header">
+            <div class="notif-history-title-wrap">
+              <h3>Riwayat Notifikasi</h3>
+              <span id="notifUnreadBadge" class="notif-unread-pill is-zero">0 belum dibaca</span>
+            </div>
+            <button type="button" id="btnMarkAllRead" class="btn btn--outline btn--sm">Tandai Sudah Dibaca</button>
+          </div>
+          <p style="color: var(--text-gray); font-size: 0.88rem; margin-bottom: 14px;">
+            Daftar notifikasi pesanan, promo, pengingat belanja, serta simulasi Email &amp; WhatsApp yang masuk ke akun Anda.
+          </p>
+          <div id="notifHistoryList" class="notif-history-list">
+            <div class="notif-history-empty">Memuat riwayat notifikasi...</div>
+          </div>
         </div>
 
       </div>
@@ -246,7 +412,7 @@
     updateLangBtnState(lang);
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('DOMContentLoaded', async function () {
     const currentLang = localStorage.getItem('sembakoku_lang') || 'id';
     updateLangBtnState(currentLang);
 
@@ -256,6 +422,325 @@
         updateLangBtnState(select.value);
       });
     }
+
+    // 1. Load User Profile & Notification Preferences
+    const formNotif = document.getElementById('formNotifikasi');
+    const notifOrder = document.getElementById('notifOrder');
+    const notifPromo = document.getElementById('notifPromo');
+    const notifReminder = document.getElementById('notifReminder');
+    const notifWaEmail = document.getElementById('notifWaEmail');
+    let notifDirty = false;
+
+    if (formNotif) {
+      formNotif.addEventListener('change', function () {
+        notifDirty = true;
+      });
+    }
+
+    function syncNotifCache(userData) {
+      if (!userData) return;
+      try {
+        const existing = JSON.parse(localStorage.getItem('sembakoku_user') || '{}');
+        localStorage.setItem('sembakoku_user', JSON.stringify({ ...existing, ...userData }));
+      } catch (e) {}
+    }
+
+    function applyNotifState(userData) {
+      if (!userData) return;
+      if (notifOrder && typeof userData.notif_order !== 'undefined') notifOrder.checked = Boolean(userData.notif_order);
+      if (notifPromo && typeof userData.notif_promo !== 'undefined') notifPromo.checked = Boolean(userData.notif_promo);
+      if (notifReminder && typeof userData.notif_reminder !== 'undefined') notifReminder.checked = Boolean(userData.notif_reminder);
+      if (notifWaEmail && typeof userData.notif_wa_email !== 'undefined') notifWaEmail.checked = Boolean(userData.notif_wa_email);
+    }
+
+    try {
+      const res = await window.apiFetch('/profile');
+      const user = res.data?.user || res.data;
+      if (user) {
+        if (!notifDirty) {
+          if (formNotif) formNotif.classList.add('notif-hydrating');
+          applyNotifState(user);
+        }
+        syncNotifCache(user);
+        if (formNotif) {
+          void formNotif.offsetWidth;
+          formNotif.classList.remove('notif-hydrating', 'notif-loading');
+        }
+      }
+    } catch(e) {
+      if (formNotif) {
+        formNotif.classList.remove('notif-hydrating', 'notif-loading');
+      }
+      if (e.status === 401) {
+        window.location.href = '/login';
+      }
+    }
+
+    // 2. Handle Ubah Password Submit
+    const formPass = document.getElementById('formUbahPassword');
+    const currentPassInput = document.getElementById('currentPassInput');
+    const newPassInput = document.getElementById('newPassInput');
+    const confirmPassInput = document.getElementById('confirmPassInput');
+    const btnSubmitPass = document.getElementById('btnSubmitPass');
+
+    if (formPass) {
+      formPass.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const currentPass = currentPassInput ? currentPassInput.value : '';
+        const newPass = newPassInput ? newPassInput.value : '';
+        const confirmPass = confirmPassInput ? confirmPassInput.value : '';
+
+        if (newPass.length < 8) {
+          showToast('Kata sandi baru minimal 8 karakter', 'error');
+          return;
+        }
+
+        if (newPass !== confirmPass) {
+          showToast('Konfirmasi kata sandi baru tidak cocok', 'error');
+          return;
+        }
+
+        const origText = btnSubmitPass ? btnSubmitPass.textContent : 'Update Password';
+        if (btnSubmitPass) {
+          btnSubmitPass.disabled = true;
+          btnSubmitPass.textContent = 'Menyimpan...';
+        }
+
+        try {
+          const res = await window.apiFetch('/profile', {
+            method: 'PUT',
+            body: JSON.stringify({
+              current_password: currentPass,
+              password: newPass,
+              password_confirmation: confirmPass
+            })
+          });
+
+          showToast('Password berhasil diperbarui!');
+          formPass.reset();
+        } catch(err) {
+          let msg = err.message || 'Gagal memperbarui kata sandi.';
+          if (err.errors) {
+            const firstKey = Object.keys(err.errors)[0];
+            if (Array.isArray(err.errors[firstKey]) && err.errors[firstKey][0]) {
+              msg = err.errors[firstKey][0];
+            }
+          }
+          showToast(msg, 'error');
+        } finally {
+          if (btnSubmitPass) {
+            btnSubmitPass.disabled = false;
+            btnSubmitPass.textContent = origText;
+          }
+        }
+      });
+    }
+
+    // 3. Handle Pengaturan Notifikasi Submit
+    const btnSubmitNotif = document.getElementById('btnSubmitNotif');
+
+    if (formNotif) {
+      formNotif.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const payload = {
+          notif_order: notifOrder ? notifOrder.checked : true,
+          notif_promo: notifPromo ? notifPromo.checked : true,
+          notif_reminder: notifReminder ? notifReminder.checked : true,
+          notif_wa_email: notifWaEmail ? notifWaEmail.checked : true,
+        };
+
+        const origText = btnSubmitNotif ? btnSubmitNotif.textContent : 'Simpan';
+        if (btnSubmitNotif) {
+          btnSubmitNotif.disabled = true;
+          btnSubmitNotif.textContent = 'Menyimpan...';
+        }
+
+        try {
+          const res = await window.apiFetch('/profile', {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+          });
+
+          const updatedUser = res.data?.user || res.data;
+          notifDirty = false;
+          syncNotifCache(updatedUser || payload);
+          showToast('Pengaturan notifikasi berhasil diperbarui!');
+        } catch(err) {
+          showToast(err.message || 'Gagal menyimpan preferensi notifikasi.', 'error');
+        } finally {
+          if (btnSubmitNotif) {
+            btnSubmitNotif.disabled = false;
+            btnSubmitNotif.textContent = origText;
+          }
+        }
+      });
+    }
+
+    // 4. Riwayat Notifikasi, Tes Notifikasi & Tandai Sudah Dibaca
+    const notifHistoryList = document.getElementById('notifHistoryList');
+    const notifUnreadBadge = document.getElementById('notifUnreadBadge');
+    const btnTestNotif = document.getElementById('btnTestNotif');
+    const btnMarkAllRead = document.getElementById('btnMarkAllRead');
+
+    const typeLabels = {
+      order: 'Pesanan',
+      promo: 'Promo',
+      reminder: 'Pengingat',
+      wa_email: 'Email & WA'
+    };
+
+    const channelLabels = {
+      in_app: 'In-App',
+      email: 'Email',
+      whatsapp: 'WhatsApp (Simulasi)'
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNotifTime(isoString) {
+      if (!isoString) return '-';
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return isoString;
+      return date.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function updateUnreadBadge(unreadCount) {
+      const count = Number(unreadCount || 0);
+      localStorage.setItem('sembakoku_notif_unread_count', String(count));
+      const navBadge = document.getElementById('navNotifBadge');
+      if (navBadge) {
+        if (count > 0) {
+          navBadge.textContent = count > 99 ? '99+' : String(count);
+          navBadge.style.display = 'inline-flex';
+        } else {
+          navBadge.style.display = 'none';
+        }
+      }
+      if (notifUnreadBadge) {
+        notifUnreadBadge.textContent = count > 0 ? `${count} belum dibaca` : 'Semua sudah dibaca';
+        notifUnreadBadge.classList.toggle('is-zero', count === 0);
+      }
+      if (btnMarkAllRead) {
+        btnMarkAllRead.disabled = count === 0;
+      }
+    }
+
+    function renderNotificationHistory(items, unreadCount) {
+      updateUnreadBadge(unreadCount);
+      if (!notifHistoryList) return;
+
+      if (!Array.isArray(items) || items.length === 0) {
+        notifHistoryList.innerHTML = '<div class="notif-history-empty">Belum ada riwayat notifikasi. Klik <strong>Tes Notifikasi</strong> atau lakukan checkout pesanan untuk melihat notifikasi masuk.</div>';
+        return;
+      }
+
+      notifHistoryList.innerHTML = items.map(function(item) {
+        const typeKey = item.type || 'order';
+        const channelKey = item.channel || 'in_app';
+        const typeLabel = typeLabels[typeKey] || typeKey;
+        const channelLabel = channelLabels[channelKey] || channelKey;
+        const isUnread = !item.is_read;
+
+        return `
+          <div class="notif-history-item ${isUnread ? 'is-unread' : ''}" data-notif-id="${item.id}" data-unread="${isUnread ? '1' : '0'}">
+            <div class="notif-history-meta">
+              <div class="notif-badges">
+                <span class="notif-badge notif-badge--${escapeHtml(typeKey)}">${escapeHtml(typeLabel)}</span>
+                <span class="notif-badge notif-badge--channel">${escapeHtml(channelLabel)}</span>
+                <span class="notif-badge ${isUnread ? 'notif-badge--unread' : 'notif-badge--read'}">${isUnread ? 'Belum dibaca' : 'Dibaca'}</span>
+              </div>
+              <span class="notif-history-time">${escapeHtml(formatNotifTime(item.created_at))}</span>
+            </div>
+            <h4>${escapeHtml(item.title)}</h4>
+            <p>${escapeHtml(item.message)}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadNotificationHistory() {
+      if (!notifHistoryList) return;
+      try {
+        const res = await window.apiFetch('/notifications');
+        const payload = res.data || {};
+        renderNotificationHistory(payload.items || [], payload.unread_count || 0);
+      } catch (err) {
+        notifHistoryList.innerHTML = '<div class="notif-history-empty">Gagal memuat riwayat notifikasi.</div>';
+      }
+    }
+
+    if (notifHistoryList) {
+      notifHistoryList.addEventListener('click', async function(e) {
+        const card = e.target.closest('.notif-history-item[data-unread="1"]');
+        if (!card) return;
+        const notifId = card.getAttribute('data-notif-id');
+        if (!notifId) return;
+
+        try {
+          await window.apiFetch(`/notifications/${notifId}/read`, { method: 'POST' });
+          await loadNotificationHistory();
+        } catch (err) {}
+      });
+    }
+
+    if (btnTestNotif) {
+      btnTestNotif.addEventListener('click', async function() {
+        const origText = btnTestNotif.textContent;
+        btnTestNotif.disabled = true;
+        btnTestNotif.textContent = 'Mengirim...';
+
+        try {
+          const res = await window.apiFetch('/notifications/test', { method: 'POST' });
+          await loadNotificationHistory();
+          const baseMsg = res.message || 'Tes notifikasi selesai.';
+          if (notifDirty) {
+            showToast(baseMsg + ' (Catatan: perubahan toggle belum disimpan)');
+          } else {
+            showToast(baseMsg);
+          }
+        } catch (err) {
+          showToast(err.message || 'Gagal menjalankan tes notifikasi.', 'error');
+        } finally {
+          btnTestNotif.disabled = false;
+          btnTestNotif.textContent = origText;
+        }
+      });
+    }
+
+    if (btnMarkAllRead) {
+      btnMarkAllRead.addEventListener('click', async function() {
+        const origText = btnMarkAllRead.textContent;
+        btnMarkAllRead.disabled = true;
+        btnMarkAllRead.textContent = 'Memproses...';
+
+        try {
+          const res = await window.apiFetch('/notifications/read-all', { method: 'POST' });
+          await loadNotificationHistory();
+          showToast(res.message || 'Semua notifikasi ditandai sudah dibaca.');
+        } catch (err) {
+          showToast(err.message || 'Gagal menandai notifikasi.', 'error');
+        } finally {
+          btnMarkAllRead.textContent = origText;
+        }
+      });
+    }
+
+    loadNotificationHistory();
   });
 </script>
 @endsection

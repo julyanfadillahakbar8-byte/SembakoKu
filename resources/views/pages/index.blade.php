@@ -62,16 +62,24 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .shopee-review-user-left {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.shopee-review-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 .shopee-review-avatar {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
   border: 1.5px solid #e2e8f0;
@@ -79,8 +87,8 @@
   background: #f1f5f9;
 }
 .shopee-review-avatar-fallback {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: linear-gradient(135deg, #16a34a, #84cc16);
   color: #ffffff;
@@ -96,14 +104,22 @@
   font-size: 0.92rem;
   font-weight: 600;
   color: #1e293b;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shopee-review-date {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  white-space: nowrap;
   line-height: 1.2;
 }
 .shopee-review-user-right {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.76rem;
-  color: #94a3b8;
+  justify-content: flex-end;
+  flex-shrink: 0;
 }
 .shopee-review-like-btn {
   background: none;
@@ -270,6 +286,17 @@
   align-items: center;
   gap: 5px;
 }
+.promo-banner-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 640px) {
+  .promo-banner-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
 </style>
 @endsection
 
@@ -312,7 +339,7 @@
 
 <!-- ============== PROMO BANNER (Sales of the month) ============== -->
 <section class="section section--tight">
-  <div class="container" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+  <div class="container promo-banner-grid">
     <div style="background:var(--dark-green);border-radius:var(--radius-lg);padding:40px;color:var(--white);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:220px;box-shadow:var(--shadow-sm);">
       <span class="eyebrow" style="background:rgba(255,255,255,0.15);color:var(--light-lime);margin-bottom:16px;">Promo Bulan Ini</span>
       <h3 style="font-family:var(--font-display);font-size:1.6rem;line-height:1.3;margin-bottom:24px;">Diskon Sembako <br>Hingga 20%</h3>
@@ -529,6 +556,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <a href="/produk/${p.slug || p.id}" class="product-card" ${isOut ? 'style="opacity:0.6"' : ''}>
                         <div class="product-thumb">
                             <img src="${imgUrl}" alt="${p.name}" style="width:100%;aspect-ratio:1/1;object-fit:contain;" loading="lazy">
+                            <button class="wish-btn" data-product-id="${p.id}" aria-label="Favorit" title="Tambah ke Favorit" type="button">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                            </button>
                             ${promoBadge}
                         </div>
                         <div class="product-body">
@@ -545,6 +575,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </a>
                 `;
             });
+
+            if (window.initWishlistButtons) window.initWishlistButtons();
 
             // Add to cart event
             grid.querySelectorAll('.add-cart-btn').forEach(btn => {
@@ -626,7 +658,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             formatted_date: '2026-09-20 08:45', 
             variation: 'Telur Ayam Segar, 1 Kg Pack',
             comment: "Packing kardus tebal dan ada tray telur, sampai aman tanpa ada yang retak/pecah. Puas banget belanja di SembakoKu!",
-            photo_url: '/images/products/telur_ayam_1_kg.png',
+            photo_url: '/images/products/telur_ayam_1_kg.jpg',
             admin_reply: 'Terima kasih banyak kak Budi atas ulasan bintang 5 dan kepercayaannya! Ditunggu pesanan berikutnya 🙏',
             likes: 4
           },
@@ -686,7 +718,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               const safeName = rawName.replace(/'/g, "\\'");
               mediaHtml += `
                 <div class="shopee-media-thumb shopee-photo-thumb" onclick="window.viewHomePhoto('${safePhoto}', '${safeName}')" title="Klik untuk melihat foto ulasan">
-                  <img src="${safePhoto}" alt="Foto Ulasan ${safeName}" loading="lazy">
+                  <img src="${safePhoto}" alt="Foto Ulasan ${safeName}" loading="lazy" onerror="this.onerror=null; this.src='/images/products/telur_ayam_1_kg.jpg';">
                 </div>
               `;
             }
@@ -718,10 +750,12 @@ document.addEventListener('DOMContentLoaded', async () => {
               <div class="shopee-review-user-row">
                 <div class="shopee-review-user-left">
                   ${avatarElement}
-                  <span class="shopee-review-username">${name}</span>
+                  <div class="shopee-review-user-meta">
+                    <span class="shopee-review-username" title="${name}">${name}</span>
+                    <span class="shopee-review-date">${date}</span>
+                  </div>
                 </div>
                 <div class="shopee-review-user-right">
-                  <span class="shopee-review-date">${date}</span>
                   <button type="button" class="shopee-review-like-btn" onclick="this.classList.toggle('liked'); const c=this.querySelector('.like-cnt'); c.textContent=parseInt(c.textContent)+(this.classList.contains('liked')?1:-1);" title="Ulasan ini membantu">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
                     <span class="like-cnt">${likes}</span>

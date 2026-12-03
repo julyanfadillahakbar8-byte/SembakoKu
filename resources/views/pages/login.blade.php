@@ -31,7 +31,7 @@
         </div>
         <div class="auth-options-row">
           <label class="checkbox-row"><input type="checkbox"> Ingat Saya</label>
-          <a href="#" onclick="showToast('Fitur Lupa Password sedang dalam pemeliharaan'); return false;">Lupa Password?</a>
+          <a href="{{ url('/forgot-password') }}">Lupa Password?</a>
         </div>
         <button type="submit" id="submitBtn" class="btn btn--primary btn--full">Login</button>
       </form>
@@ -111,19 +111,17 @@
         
         showToast('Login berhasil!');
         
-        // Redirect berdasarkan role
-        if (response.data.user.role === 'admin') {
-           sessionStorage.removeItem('redirect_after_login');
-           window.location.href = '{{ url("/admin-dashboard") }}';
-        } else {
-           const redirectUrl = urlParams.get('redirect') || sessionStorage.getItem('redirect_after_login');
-           sessionStorage.removeItem('redirect_after_login');
-           if (redirectUrl) {
-               window.location.href = redirectUrl;
-           } else {
-               window.location.href = '{{ url("/") }}';
-           }
-        }
+        // Arahkan langsung ke Beranda setelah login (kecuali jika ada target redirect spesifik seperti checkout)
+        const redirectUrl = urlParams.get('redirect') || sessionStorage.getItem('redirect_after_login');
+        sessionStorage.removeItem('redirect_after_login');
+        
+        setTimeout(function() {
+          if (redirectUrl) {
+            window.location.href = redirectUrl;
+          } else {
+            window.location.href = '{{ url("/") }}';
+          }
+        }, 500);
       }
     } catch (error) {
       const errorMsg = error.message || 'Login gagal. Periksa kembali email dan password Anda.';

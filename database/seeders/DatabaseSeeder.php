@@ -70,7 +70,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 48,
                 'unit'        => 'sak',
                 'description' => 'Beras kualitas super pulen alami, tanpa pemutih dan tanpa pengawet.',
-                'image'       => 'images/beras.png',
+                'image'       => 'images/products/beras_premium_5_kg.png',
                 'is_active'   => true,
             ],
             [
@@ -80,7 +80,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 65,
                 'unit'        => 'pouch',
                 'description' => 'Minyak goreng kelapa sawit murni dengan fortifikasi vitamin A.',
-                'image'       => 'images/minyak.png',
+                'image'       => 'images/products/minyak_goreng_1_liter.png',
                 'is_active'   => true,
             ],
             [
@@ -90,7 +90,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 40,
                 'unit'        => 'kg',
                 'description' => 'Gula tebu murni berkualitas tinggi dengan butiran kristal putih bersih.',
-                'image'       => 'images/gula.png',
+                'image'       => 'images/products/gula_pasir_1_kg.jpg',
                 'is_active'   => true,
             ],
             [
@@ -100,7 +100,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 6,
                 'unit'        => 'kg',
                 'description' => 'Telur ayam negeri segar langsung dari peternakan terpercaya.',
-                'image'       => 'images/telur.png',
+                'image'       => 'images/products/telur_ayam_1_kg.jpg',
                 'is_active'   => true,
             ],
             [
@@ -110,7 +110,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 0,
                 'unit'        => 'pack',
                 'description' => 'Deterjen pembersih noda membandel dengan keharuman segar tahan lama.',
-                'image'       => 'images/deterjen.png',
+                'image'       => 'images/products/deterjen_bubuk.png',
                 'is_active'   => false,
             ],
             [
@@ -120,7 +120,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 120,
                 'unit'        => 'bungkus',
                 'description' => 'Mie instan goreng lezat dan gurih dengan bumbu spesial.',
-                'image'       => 'images/mie.png',
+                'image'       => 'images/products/mie_instan_goreng.png',
                 'is_active'   => true,
             ],
             [
@@ -130,7 +130,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 50,
                 'unit'        => 'box',
                 'description' => 'Teh hitam celup pilihan dengan aroma wangi dan rasa mantap.',
-                'image'       => 'images/teh.png',
+                'image'       => 'images/products/teh_celup.jpg',
                 'is_active'   => true,
             ],
             [
@@ -140,7 +140,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 30,
                 'unit'        => 'botol',
                 'description' => 'Saus sambal pedas nikmat dari cabai segar berkualitas.',
-                'image'       => 'images/saus.png',
+                'image'       => 'images/products/saus_sambal.jpg',
                 'is_active'   => true,
             ],
             [
@@ -150,7 +150,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 45,
                 'unit'        => 'botol',
                 'description' => 'Kecap manis kental dari kedelai hitam pilihan.',
-                'image'       => 'images/kecap.png',
+                'image'       => 'images/products/kecap_manis.jpg',
                 'is_active'   => true,
             ],
             [
@@ -160,7 +160,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 60,
                 'unit'        => 'sachet',
                 'description' => 'Margarin serbaguna untuk memasak, memanggang, dan olesan roti.',
-                'image'       => 'images/margarin.png',
+                'image'       => 'images/products/margarin.png',
                 'is_active'   => true,
             ],
             [
@@ -170,7 +170,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 40,
                 'unit'        => 'kaleng',
                 'description' => 'Susu kental manis gurih cocok untuk campuran kopi, teh, dan roti.',
-                'image'       => 'images/susu-kental.png',
+                'image'       => 'images/products/susu_kental_manis.png',
                 'is_active'   => true,
             ],
             [
@@ -180,7 +180,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 80,
                 'unit'        => 'bungkus',
                 'description' => 'Garam beryodium murni untuk menambah cita rasa setiap masakan.',
-                'image'       => 'images/garam.png',
+                'image'       => 'images/products/garam_halus.jpg',
                 'is_active'   => true,
             ],
             [
@@ -190,7 +190,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 55,
                 'unit'        => 'pack',
                 'description' => 'Tepung bumbu krispi serbaguna untuk gorengan renyah sempurna.',
-                'image'       => 'images/tepung-bumbu.png',
+                'image'       => 'images/products/tepung_bumbu.png',
                 'is_active'   => true,
             ],
             [
@@ -200,7 +200,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 35,
                 'unit'        => 'pack',
                 'description' => 'Kopi hitam murni beraroma mantap khas nusantara.',
-                'image'       => 'images/kopi-hitam.png',
+                'image'       => 'images/products/kopi_hitam.jpg',
                 'is_active'   => true,
             ],
             [
@@ -210,7 +210,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 25,
                 'unit'        => 'botol',
                 'description' => 'Sirup rasa jeruk segar pelepas dahaga keluarga.',
-                'image'       => 'images/sirup.png',
+                'image'       => 'images/products/sirup_jeruk.jpg',
                 'is_active'   => true,
             ],
             [
@@ -220,7 +220,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 20,
                 'unit'        => 'box',
                 'description' => 'Susu bubuk bernutrisi tinggi kaya kalsium dan vitamin.',
-                'image'       => 'images/susu-bubuk.png',
+                'image'       => 'images/products/susu_bubuk.jpg',
                 'is_active'   => true,
             ],
             [
@@ -230,7 +230,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 40,
                 'unit'        => 'botol',
                 'description' => 'Cairan pembersih lantai harum dan membunuh kuman secara efektif.',
-                'image'       => 'images/pembersih-lantai.png',
+                'image'       => 'images/products/pembersih_lantai.jpg',
                 'is_active'   => true,
             ],
             [
@@ -240,7 +240,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 35,
                 'unit'        => 'pouch',
                 'description' => 'Konsentrat pelembut dan pewangi pakaian wangi sepanjang hari.',
-                'image'       => 'images/pelembut.png',
+                'image'       => 'images/products/pelembut_pakaian.jpg',
                 'is_active'   => true,
             ],
             [
@@ -250,7 +250,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 28,
                 'unit'        => 'botol',
                 'description' => 'Sampo perawatan rambut sehat berkilau dan bebas ketombe.',
-                'image'       => 'images/sampo.png',
+                'image'       => 'images/products/sampo.jpg',
                 'is_active'   => true,
             ],
             [
@@ -260,7 +260,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 50,
                 'unit'        => 'tube',
                 'description' => 'Pasta gigi perlindungan gigi berlubang dengan fluoride aktif.',
-                'image'       => 'images/pasta-gigi.png',
+                'image'       => 'images/products/pasta_gigi.png',
                 'is_active'   => true,
             ],
             [
@@ -270,7 +270,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 40,
                 'unit'        => 'pack',
                 'description' => 'Sikat gigi bulu halus fleksibel membersihkan hingga ke sela gigi.',
-                'image'       => 'images/sikat-gigi.png',
+                'image'       => 'images/products/sikat_gigi.jpg',
                 'is_active'   => true,
             ],
             [
@@ -280,7 +280,7 @@ class DatabaseSeeder extends Seeder
                 'stock'       => 65,
                 'unit'        => 'pack',
                 'description' => 'Tisu lembut 2 ply higienis dan nyaman di kulit sensitif.',
-                'image'       => 'images/tisu.png',
+                'image'       => 'images/products/tisu_wajah.jpg',
                 'is_active'   => true,
             ],
         ];
@@ -290,7 +290,7 @@ class DatabaseSeeder extends Seeder
             $cat = $categories[$p['category']] ?? null;
             $slug = Str::slug($p['name']);
 
-            $product = Product::firstOrCreate(
+            $product = Product::updateOrCreate(
                 ['slug' => $slug],
                 [
                     'category_id' => $cat ? $cat->id : null,

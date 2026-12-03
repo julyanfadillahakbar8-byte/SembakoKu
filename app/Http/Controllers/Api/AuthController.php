@@ -9,8 +9,10 @@ use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -153,21 +155,56 @@ class AuthController extends Controller
     }
 
     /**
-     * Update user profile.
+     * Update user profile, password, or notification preferences.
      */
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        $validator = Validator::make($request->all(), [
-            'name'     => 'sometimes|required|string|max:255',
-            'phone'    => 'nullable|string|max:20',
-            'address'  => 'nullable|string|max:1000',
-            'password' => 'nullable|string|min:6',
-        ]);
+        $rules = [
+            'name'             => 'sometimes|required|string|max:255',
+            'phone'            => 'nullable|string|max:20',
+            'address'          => 'nullable|string|max:1000',
+            'current_password' => 'nullable|string',
+            'password_current' => 'nullable|string',
+            'password'         => 'nullable|string|min:8|confirmed',
+            'notif_order'      => 'nullable|boolean',
+            'notif_promo'      => 'nullable|boolean',
+            'notif_reminder'   => 'nullable|boolean',
+            'notif_wa_email'   => 'nullable|boolean',
+        ];
+
+        $messages = [
+            'name.required'      => 'Nama lengkap wajib diisi.',
+            'password.min'       => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ];
+
+        $validator = Validator::make($request->all(), $rules, $messages);
 
         if ($validator->fails()) {
             return $this->errorResponse('Validasi gagal', 422, $validator->errors());
+        }
+
+        // Verify current password if user is attempting to change password
+        if ($request->filled('password')) {
+            $currentPass = $request->input('current_password') ?? $request->input('password_current');
+
+            if (!empty($user->password)) {
+                if (empty($currentPass)) {
+                    return $this->errorResponse('Kata sandi saat ini wajib diisi untuk mengubah kata sandi.', 422, [
+                        'current_password' => ['Kata sandi saat ini wajib diisi.']
+                    ]);
+                }
+
+                if (!Hash::check($currentPass, $user->password)) {
+                    return $this->errorResponse('Kata sandi saat ini yang Anda masukkan tidak sesuai.', 422, [
+                        'current_password' => ['Kata sandi saat ini tidak sesuai.']
+                    ]);
+                }
+            }
+
+            $user->password = Hash::make($request->password);
         }
 
         if ($request->has('name')) {
@@ -179,12 +216,122 @@ class AuthController extends Controller
         if ($request->has('address')) {
             $user->address = $request->address;
         }
-        if (!empty($request->password)) {
-            $user->password = Hash::make($request->password);
+
+        // Update notification preferences if provided
+        if ($request->has('notif_order')) {
+            $user->notif_order = $request->boolean('notif_order');
+        }
+        if ($request->has('notif_promo')) {
+            $user->notif_promo = $request->boolean('notif_promo');
+        }
+        if ($request->has('notif_reminder')) {
+            $user->notif_reminder = $request->boolean('notif_reminder');
+        }
+        if ($request->has('notif_wa_email')) {
+            $user->notif_wa_email = $request->boolean('notif_wa_email');
         }
 
         $user->save();
 
         return $this->successResponse($user, 'Profil berhasil diperbarui.');
+    }
+
+    /**
+     * Send password reset link or token.
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email',
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email'    => 'Format email tidak valid.',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validasi gagal', 422, $validator->errors());
+        }
+
+        $email = $request->email;
+        $user = User::where('email', $email)->first();
+
+        if (!$user) {
+            return $this->errorResponse('Email tidak terdaftar di sistem kami.', 404);
+        }
+
+        // Generate token
+        $token = Str::random(60);
+
+        // Store or update in password_reset_tokens table
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $email],
+            [
+                'token'      => Hash::make($token),
+                'created_at' => now(),
+            ]
+        );
+
+        $resetUrl = url("/reset-password/{$token}?email=" . urlencode($email));
+
+        return $this->successResponse([
+            'email'      => $email,
+            'reset_link' => $resetUrl,
+        ], 'Tautan pemulihan kata sandi berhasil dibuat.');
+    }
+
+    /**
+     * Reset password using token.
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'email'                 => 'required|email',
+            'token'                 => 'required|string',
+            'password'              => 'required|string|min:8|confirmed',
+        ], [
+            'email.required'        => 'Email wajib diisi.',
+            'token.required'        => 'Token reset wajib disertakan.',
+            'password.required'     => 'Kata sandi baru wajib diisi.',
+            'password.min'          => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed'    => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validasi gagal', 422, $validator->errors());
+        }
+
+        $email = $request->email;
+        $token = $request->token;
+
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
+
+        if (!$record) {
+            return $this->errorResponse('Permintaan reset kata sandi tidak ditemukan atau sudah kedaluwarsa.', 400);
+        }
+
+        // Check token expiration (60 minutes)
+        if ($record->created_at && now()->diffInMinutes($record->created_at) > 60) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return $this->errorResponse('Token pemulihan telah kedaluwarsa. Silakan ajukan ulang.', 400);
+        }
+
+        // Verify token (supports both hashed and plain token)
+        $tokenValid = Hash::check($token, $record->token) || ($record->token === $token);
+        if (!$tokenValid) {
+            return $this->errorResponse('Token pemulihan tidak valid.', 400);
+        }
+
+        $user = User::where('email', $email)->first();
+        if (!$user) {
+            return $this->errorResponse('Pengguna tidak ditemukan.', 404);
+        }
+
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        // Delete token after successful reset
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+        return $this->successResponse(null, 'Kata sandi Anda berhasil diperbarui! Silakan masuk dengan kata sandi baru.');
     }
 }

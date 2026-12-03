@@ -9,6 +9,14 @@ document.addEventListener('DOMContentLoaded', function () {
   const subtotalEl = document.getElementById('cart-subtotal');
   const shippingEl = document.getElementById('cart-shipping');
   const totalEl = document.getElementById('cart-total');
+  const rowDiscount = document.getElementById('row-discount');
+  const cartDiscount = document.getElementById('cart-discount');
+  const voucherInput = document.getElementById('voucherCodeInput');
+  const applyVoucherBtn = document.getElementById('btnApplyVoucher');
+  const noticeBox = document.getElementById('voucherAppliedNotice');
+  const appliedCodeText = document.getElementById('appliedCodeText');
+  const removeVoucherBtn = document.getElementById('btnRemoveVoucher');
+  let currentSubtotal = 0;
 
   async function loadCart() {
     try {
@@ -28,7 +36,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (cartLayout) cartLayout.style.display = 'none';
       if (cartEmpty) cartEmpty.style.display = 'block';
       if (subtotalEl) subtotalEl.textContent = formatRupiah(0);
-      if (shippingEl) shippingEl.textContent = formatRupiah(0);
+      if (shippingEl) shippingEl.textContent = 'Dihitung saat checkout';
       if (totalEl) totalEl.textContent = formatRupiah(0);
       if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
       return;
@@ -75,14 +83,102 @@ document.addEventListener('DOMContentLoaded', function () {
       bindCartItemEvents();
     }
 
-    const shipping = subtotal > 0 ? 10000 : 0;
-    if (subtotalEl) subtotalEl.textContent = formatRupiah(subtotal);
-    if (shippingEl) shippingEl.textContent = formatRupiah(shipping);
-    if (totalEl) totalEl.textContent = formatRupiah(subtotal + shipping);
+    currentSubtotal = subtotal;
+    updateSummaryWithVoucher(subtotal);
 
     if (typeof window.updateCartBadge === 'function') {
       window.updateCartBadge();
     }
+  }
+
+  function updateSummaryWithVoucher(subtotal) {
+    let discount = 0;
+    let storedVoucher = null;
+
+    try {
+      const vStr = sessionStorage.getItem('sembakoku_voucher');
+      if (vStr) storedVoucher = JSON.parse(vStr);
+    } catch(e) {}
+
+    if (storedVoucher && subtotal > 0) {
+      if (subtotal >= (storedVoucher.min_spend || 0)) {
+        if (storedVoucher.discount_type === 'percent') {
+          discount = (subtotal * parseFloat(storedVoucher.discount_value)) / 100;
+          if (storedVoucher.max_discount && discount > parseFloat(storedVoucher.max_discount)) {
+            discount = parseFloat(storedVoucher.max_discount);
+          }
+        } else {
+          discount = Math.min(parseFloat(storedVoucher.discount_value || storedVoucher.discount_amount), subtotal);
+        }
+        discount = Math.round(discount);
+
+        if (rowDiscount) {
+          rowDiscount.style.display = 'flex';
+          if (cartDiscount) cartDiscount.textContent = '-' + formatRupiah(discount);
+        }
+        if (noticeBox) {
+          noticeBox.style.display = 'flex';
+          if (appliedCodeText) appliedCodeText.textContent = storedVoucher.code;
+        }
+        if (voucherInput) voucherInput.value = storedVoucher.code;
+      } else {
+        // Subtotal below minimum spend
+        sessionStorage.removeItem('sembakoku_voucher');
+        if (rowDiscount) rowDiscount.style.display = 'none';
+        if (noticeBox) noticeBox.style.display = 'none';
+        showToast(`Promo ${storedVoucher.code} dibatalkan karena minimal belanja ${formatRupiah(storedVoucher.min_spend)} belum tercapai.`, 'error');
+      }
+    } else {
+      if (rowDiscount) rowDiscount.style.display = 'none';
+      if (noticeBox) noticeBox.style.display = 'none';
+    }
+
+    const finalTotal = Math.max(0, subtotal - discount);
+    if (subtotalEl) subtotalEl.textContent = formatRupiah(subtotal);
+    if (shippingEl) shippingEl.textContent = subtotal > 0 ? 'Dihitung saat checkout (mulai Rp14.000)' : 'Rp0';
+    if (totalEl) totalEl.textContent = formatRupiah(finalTotal);
+  }
+
+  // Handle Apply Voucher Button
+  if (applyVoucherBtn) {
+    applyVoucherBtn.addEventListener('click', async function () {
+      const code = voucherInput ? voucherInput.value.trim().toUpperCase() : '';
+      if (!code) {
+        showToast('Masukkan kode promo terlebih dahulu.', 'error');
+        return;
+      }
+
+      applyVoucherBtn.disabled = true;
+      applyVoucherBtn.textContent = 'Memeriksa...';
+
+      try {
+        const res = await window.apiFetch('/vouchers/apply', {
+          method: 'POST',
+          body: JSON.stringify({ code: code, subtotal: currentSubtotal })
+        });
+
+        if (res.status === 'success') {
+          sessionStorage.setItem('sembakoku_voucher', JSON.stringify(res.data));
+          showToast(res.message || 'Kode promo berhasil digunakan!');
+          updateSummaryWithVoucher(currentSubtotal);
+        }
+      } catch (err) {
+        showToast(err.message || 'Kode promo tidak valid.', 'error');
+      } finally {
+        applyVoucherBtn.disabled = false;
+        applyVoucherBtn.textContent = 'Gunakan';
+      }
+    });
+  }
+
+  // Handle Remove Voucher Button
+  if (removeVoucherBtn) {
+    removeVoucherBtn.addEventListener('click', function () {
+      sessionStorage.removeItem('sembakoku_voucher');
+      if (voucherInput) voucherInput.value = '';
+      showToast('Kode promo berhasil dihapus.');
+      updateSummaryWithVoucher(currentSubtotal);
+    });
   }
 
   async function updateQty(itemId, productId, newQty) {

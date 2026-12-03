@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\NotificationService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -126,6 +127,8 @@ class PaymentController extends Controller
         $order->payment_status = 'paid';
         $order->order_status = 'Dibayar';
         $order->save();
+
+        app(NotificationService::class)->notifyOrderEvent($order, 'payment_verified');
 
         return $this->successResponse([
             'order_id'       => $order->id,
@@ -355,6 +358,8 @@ class PaymentController extends Controller
             return;
         }
 
+        $previousPaymentStatus = $order->payment_status;
+        $previousOrderStatus = $order->order_status;
         $status = strtolower($transactionStatus);
 
         if ($status === 'capture') {
@@ -389,5 +394,13 @@ class PaymentController extends Controller
         }
 
         $order->save();
+
+        if ($order->payment_status === 'paid' && $previousPaymentStatus !== 'paid') {
+            app(NotificationService::class)->notifyOrderEvent($order, 'payment_verified');
+        } elseif ($order->order_status !== $previousOrderStatus) {
+            app(NotificationService::class)->notifyOrderEvent($order, 'status_updated', [
+                'old_status' => $previousOrderStatus,
+            ]);
+        }
     }
 }

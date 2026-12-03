@@ -183,27 +183,60 @@ class Product extends Model
 
     public function getImageUrlAttribute(): string
     {
-        if (empty($this->image)) {
-            return asset('images/placeholder.png');
-        }
+        $slugKey = str_replace('-', '_', $this->slug ?? '');
 
-        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+        // 1. If absolute URL
+        if (!empty($this->image) && (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://'))) {
             return $this->image;
         }
 
-        if (file_exists(public_path($this->image))) {
+        // 2. Check directly in public/
+        if (!empty($this->image) && file_exists(public_path($this->image))) {
             return asset($this->image);
         }
 
-        if (file_exists(public_path('images/' . $this->image))) {
+        // 3. Check in public/images/
+        if (!empty($this->image) && file_exists(public_path('images/' . $this->image))) {
             return asset('images/' . $this->image);
         }
 
-        if (str_starts_with($this->image, 'products/')) {
-            return Storage::url($this->image);
+        // 4. Check in public/images/products/
+        if (!empty($this->image)) {
+            $baseName = basename($this->image);
+            if (file_exists(public_path('images/products/' . $baseName))) {
+                return asset('images/products/' . $baseName);
+            }
         }
 
-        return asset($this->image);
+        // 5. Check in storage/ (public disk)
+        if (!empty($this->image)) {
+            if (Storage::disk('public')->exists($this->image)) {
+                return asset('storage/' . ltrim($this->image, '/'));
+            }
+            if (str_starts_with($this->image, 'storage/')) {
+                $storageRel = substr($this->image, 8);
+                if (Storage::disk('public')->exists($storageRel)) {
+                    return asset('storage/' . $storageRel);
+                }
+            }
+        }
+
+        // 6. Look up in config/products.php by slug
+        $configImage = config("products.data.{$slugKey}.image");
+        if ($configImage) {
+            return $configImage;
+        }
+
+        // 7. Check public/images/products/{slug}.*
+        if (!empty($slugKey)) {
+            foreach (['.png', '.jpg', '.jpeg', '.webp'] as $ext) {
+                if (file_exists(public_path("images/products/{$slugKey}{$ext}"))) {
+                    return asset("images/products/{$slugKey}{$ext}");
+                }
+            }
+        }
+
+        return asset('images/logo.png');
     }
 
     public function getFormattedPriceAttribute(): string

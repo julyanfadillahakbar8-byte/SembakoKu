@@ -18,8 +18,8 @@
   }
 })();
 
-document.addEventListener('DOMContentLoaded', function () {
-/* ---------- 8. MODAL (admin: tambah produk, update stok, dsb) ---------- */
+function initAdmin() {
+  /* ---------- 8. MODAL (admin: tambah produk, update stok, dsb) ---------- */
   document.querySelectorAll('[data-open-modal]').forEach(function (trigger) {
     trigger.addEventListener('click', function () {
       var target = document.getElementById(trigger.getAttribute('data-open-modal'));
@@ -42,9 +42,9 @@ document.addEventListener('DOMContentLoaded', function () {
   const tableWraps = document.querySelectorAll('.data-table-wrap');
   tableWraps.forEach(wrap => {
     const table = wrap.querySelector('.data-table');
-    if (!table) return;
+    if (!table || table.hasAttribute('data-custom-engine')) return;
     const tbody = table.querySelector('tbody');
-    if (!tbody) return;
+    if (!tbody || tbody.id === 'adminProductTable' || tbody.id === 'adminStockTable' || tbody.id === 'adminOrderTable' || tbody.id === 'tableBody' || tbody.id === 'adminReviewsTable') return;
     
     // Fill empty action buttons with default icons
     tbody.querySelectorAll('.table-actions button').forEach(btn => {
@@ -225,6 +225,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     renderTable();
   });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAdmin);
+} else {
+  initAdmin();
+}
 
   // Admin Save Status Handler (moved to api fetch logic)
 

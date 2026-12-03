@@ -3,7 +3,7 @@
 @section('title', 'Produk — SembakoKu')
 
 @section('styles')
-  <link rel="stylesheet" href="{{ asset('css/produk.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/produk.css') }}?v={{ file_exists(public_path('css/produk.css')) ? filemtime(public_path('css/produk.css')) : '1.0' }}">
 @endsection
 
 @section('content')
@@ -86,5 +86,5 @@
 @endsection
 
 @section('scripts')
-  <script src="{{ asset('js/produk.js') }}"></script>
+  <script src="{{ asset('js/produk.js') }}?v={{ file_exists(public_path('js/produk.js')) ? filemtime(public_path('js/produk.js')) : '1.0' }}"></script>
 @endsection

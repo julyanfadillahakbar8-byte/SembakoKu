@@ -48,6 +48,8 @@ async function apiFetch(endpoint, options = {}) {
       if (response.status === 401) {
         localStorage.removeItem('sembakoku_token');
         localStorage.removeItem('sembakoku_user');
+        localStorage.removeItem('sembakoku_wishlist_count');
+        localStorage.removeItem('sembakoku_notif_unread_count');
         window.location.href = '/login';
         return Promise.reject(new Error('Sesi berakhir. Silakan login kembali.'));
       }
@@ -76,6 +78,9 @@ async function apiLogout() {
   } finally {
     localStorage.removeItem('sembakoku_token');
     localStorage.removeItem('sembakoku_user');
+    localStorage.removeItem('sembakoku_wishlist_count');
+    localStorage.removeItem('sembakoku_cart_count');
+    localStorage.removeItem('sembakoku_notif_unread_count');
     window.location.href = '/login';
   }
 }

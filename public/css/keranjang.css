@@ -68,3 +68,44 @@
 .empty-state .empty-icon { font-size: 3.5rem; margin-bottom: 16px; }
 .empty-state h3 { color: var(--dark-green); margin-bottom: 8px; font-size: 1.2rem; }
 
+@media (max-width: 640px) {
+  .cart-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .cart-item {
+    grid-template-columns: 68px 1fr;
+    gap: 6px 12px;
+    align-items: start;
+    position: relative;
+    padding: 12px;
+  }
+  .cart-item-thumb {
+    width: 68px;
+    height: 68px;
+    grid-row: 1 / span 4;
+  }
+  .cart-item > div:nth-child(2) {
+    padding-right: 34px;
+  }
+  .cart-item-price {
+    font-size: 0.86rem;
+    color: var(--text-gray);
+  }
+  .cart-item .qty-selector {
+    margin-bottom: 2px;
+    justify-self: start;
+  }
+  .cart-item-subtotal {
+    grid-column: 2;
+    font-size: 0.96rem;
+  }
+  .cart-item-remove {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+  }
+}
+
